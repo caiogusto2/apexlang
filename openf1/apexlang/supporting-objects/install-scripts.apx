@@ -62,3 +62,12 @@ installScript dbinstall (
 
 )
 
+installScript reference-data (
+    execution {
+        sequence: 20
+    }
+    script {
+        contentFile: reference-data.sql
+    }
+)
+
