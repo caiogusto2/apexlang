@@ -1,0 +1,15 @@
+{
+    "customApps": [
+        {
+            "internalName": "Controle Investimentos",
+            "name": "Controle Investimentos",
+            "description": "Aplicação pessoal para controle de CDBs",
+            "author": "Caio Oliveira",
+            "version": "26.2.1",
+            "icon": "https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/investimentos/invest.png",
+            "url": "https://github.com/caiogusto2/apexlang/tree/main/investimentos",
+            "source": "https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/investimentos/invest.sql",
+            "zip": "https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/investimentos/invest.zip"
+        }
+    ]
+}
