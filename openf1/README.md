@@ -21,7 +21,7 @@ Com a galeria personalizada configurada, também é possível instalar o OpenF1 
 
 ## Objetos de suporte revisados
 
-O script `dbinstall` recria o esquema. Em seguida, `reference-data` carrega `AUTODROMOS` com os IDs, as chaves de circuito, as geometrias e os textos de história e curiosidades da origem. Ao final, a coluna de identidade volta a ser `GENERATED ALWAYS` e a geração de IDs continua após o maior ID carregado.
+O script `dbinstall` recria o esquema. Em seguida, `reference-data` executa um `INSERT INTO` por registro de `AUTODROMOS` e `BANDEIRAS`. Os autódromos mantêm os IDs, as chaves de circuito, as geometrias e os textos de história e curiosidades da origem. Ao final, a coluna de identidade volta a ser `GENERATED ALWAYS` e a geração de IDs continua após o maior ID carregado.
 
 Em `BANDEIRAS`, a carga preserva os nomes dos países e as classes CSS. A coluna de imagem `BANDEIRA` fica nula, como na origem. O script exige que os dois catálogos estejam vazios antes da carga.
 
