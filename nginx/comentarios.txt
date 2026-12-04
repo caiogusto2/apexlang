@@ -1,0 +1,5 @@
+### criar imagem
+sudo docker ^Cild -t nginx:0810 .
+
+### subir imagem
+docker-compose -f nginx.yml up -d

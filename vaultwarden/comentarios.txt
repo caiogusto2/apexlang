@@ -1,0 +1,11 @@
+## Criar pasta no linux
+mkdir -p vaultwarden/vw-data
+## criar arquivo yml
+
+## rodar docker compose
+docker-compose -f vaultwarden.yml up -d
+
+## adicionar backup na crontab
+0 8 * * * opc /home/opc/vaultwarden_bkp.sh >> /tmp/vaultwarden_bkp.log 2>&1
+
+## arrumar senha do smtp no arquivo de backup
