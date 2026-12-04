@@ -65,3 +65,11 @@ https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/manifest.j
 **Oracle APEX:** Exportação da versão 26.2.1, aplicação 118 (Release 1.0).
 
 **Link:** [Arquivos e instruções de restauração](openf1/)
+
+# Assistente AIDP
+
+**Descrição:** Interface de chat Oracle APEX para um agente do Oracle AI Data Platform.
+
+**Oracle APEX:** Exportação da versão 26.1.6, aplicação 104 (Release 1.0).
+
+**Link:** [Arquivos e instruções de restauração](assistente-aidp/)

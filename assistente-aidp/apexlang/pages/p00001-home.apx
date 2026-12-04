@@ -1,0 +1,353 @@
+page 1 (
+    name: Assistente AIDP
+    alias: HOME
+    title: Assistente AIDP
+    appearance {
+        pageTemplate: @/standard
+        templateOptions: #DEFAULT#
+        cssClasses: agent-page
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    javaScript {
+        fileUrls: [
+            #APP_FILES#js/aidp-scene.js?v=3
+            #APP_FILES#js/aidp-chat.js?v=3
+        ]
+        executeWhenPageLoads: "if (window.aidpScene) { window.aidpScene.init(); } window.aidpChat.init();"
+    }
+    security {
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region chat (
+        name: Assistente AIDP
+        type: staticContent
+        source {
+            htmlCode:
+                ```html
+                <div id="aidp-chat" class="agent-app">
+                  <div class="agent-top agent-hero">
+                    <div id="agent-constellation" class="agent-constellation" aria-hidden="true">
+                      <div class="agent-scene-halo"></div>
+                      <svg class="agent-scene-fallback" viewBox="0 0 500 360" fill="none" aria-hidden="true" focusable="false">
+                        <g stroke="#70d9dd" stroke-opacity=".22"><ellipse cx="280" cy="180" rx="116" ry="116"/><ellipse cx="280" cy="180" rx="55" ry="116" transform="rotate(40 280 180)"/><ellipse cx="280" cy="180" rx="55" ry="116" transform="rotate(-40 280 180)"/><path d="M170 145L248 74L360 114L396 206L310 292L204 266L170 145L360 114L310 292L248 74L396 206L204 266Z"/></g>
+                        <g fill="#9bf3ec"><circle cx="248" cy="74" r="3"/><circle cx="170" cy="145" r="3"/><circle cx="360" cy="114" r="3"/><circle cx="396" cy="206" r="3"/><circle cx="310" cy="292" r="3"/><circle cx="204" cy="266" r="3"/></g>
+                      </svg>
+                      <canvas tabindex="-1"></canvas>
+                    </div>
+                    <div class="agent-hero-content">
+                      <p class="agent-eyebrow"><span class="agent-eyebrow-line"></span>Oracle AI Data Platform</p>
+                      <h1>Suas perguntas.<br><span>Novas conexões.</span></h1>
+                      <p class="agent-hero-description">Transforme perguntas em descobertas.<br>Explore informações com seu agente de IA.</p>
+                      <div class="agent-hero-tags"><span>Conversas com contexto</span><span>Inteligência conectada</span></div>
+                    </div>
+                    <div class="agent-hero-actions">
+                      <button type="button" class="agent-new" id="agent-new">＋ Nova conversa</button>
+                      <button type="button" class="agent-motion-toggle" id="agent-motion-toggle" aria-pressed="false">Ⅱ Pausar movimento</button>
+                    </div>
+                  </div>
+                  <section class="agent-shell" aria-label="Conversa com o agente AIDP">
+                    <header class="agent-shell-header">
+                      <span class="agent-emblem" aria-hidden="true">AI</span>
+                      <div><h2>Agente AIDP</h2><p id="agent-status" class="agent-connection" role="status">Pronto para conversar</p></div>
+                      <span class="agent-region">ASHBURN · OCI</span>
+                    </header>
+                    <div class="agent-scroll" tabindex="0" aria-label="Histórico da conversa">
+                      <section id="agent-welcome" class="agent-welcome" aria-label="Começar uma conversa">
+                        <div class="agent-welcome-mark" aria-hidden="true">✧</div><h2>Como posso ajudar?</h2>
+                        <p>Escreva sua mensagem ou escolha uma sugestão para começar a explorar as capacidades do agente.</p>
+                        <div class="agent-suggestions">
+                          <button type="button" class="agent-suggestion" data-prompt="Olá! Em quais assuntos você pode me ajudar?">Explore o que o agente pode fazer ↗</button>
+                          <button type="button" class="agent-suggestion" data-prompt="Quais informações e fontes você consegue consultar?">Conheça as informações disponíveis ↗</button>
+                          <button type="button" class="agent-suggestion" data-prompt="Ajude-me a analisar uma situação. Quais detalhes você precisa?">Comece uma análise com contexto ↗</button>
+                        </div>
+                      </section>
+                      <div id="agent-messages" role="log" aria-label="Mensagens" aria-live="polite" aria-relevant="additions text"></div>
+                    </div>
+                    <div class="agent-compose">
+                      <p id="agent-error" class="agent-error" role="alert" hidden></p>
+                      <label for="agent-message" class="agent-sr-only">Mensagem para o agente</label>
+                      <div class="agent-input-row">
+                        <textarea id="agent-message" rows="1" maxlength="8000" placeholder="Escreva sua mensagem…" aria-describedby="agent-input-help agent-counter"></textarea>
+                        <button type="button" id="agent-send" class="agent-send" disabled>Enviar ↑</button>
+                      </div>
+                      <div class="agent-compose-meta"><span id="agent-input-help">Use Enviar para conversar. No computador, Shift + Enter adiciona uma linha.</span><span id="agent-counter">0 / 8.000</span></div>
+                    </div>
+                  </section>
+                  <p class="agent-footnote">O histórico fica disponível enquanto esta página estiver aberta. O agente pode cometer erros; confira as informações importantes.</p>
+                </div>
+                ```
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    process aidp-chat (
+        name: AIDP_CHAT
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                declare
+                    l_endpoint varchar2(4000);
+                    c_collection constant varchar2(30) := 'AIDP_CHAT_CONVERSATIONS';
+                    l_action varchar2(20) := apex_application.g_x01;
+                    l_token varchar2(32) := apex_application.g_x02;
+                    l_message varchar2(32767) := apex_application.g_x03;
+                    l_remote_session varchar2(32);
+                    l_credential varchar2(255);
+                    l_count number;
+                    l_seq number;
+                    l_body json_object_t;
+                    l_input json_array_t;
+                    l_content json_array_t;
+                    l_item json_object_t;
+                    l_piece json_object_t;
+                    l_response clob;
+                    l_json json_object_t;
+                    l_service_error json_element_t;
+                    l_service_error_object json_object_t;
+                    l_has_service_error boolean;
+                    l_outputs json_array_t;
+                    l_parts json_array_t;
+                    l_reply clob;
+                    l_text clob;
+                    l_error varchar2(2000);
+                    l_status number;
+                    l_stage varchar2(30) := 'validation';
+                    l_error_stack varchar2(32767);
+                    l_oracle_codes varchar2(500);
+                    l_code varchar2(20);
+                    l_reference varchar2(32) := lower(rawtohex(sys_guid()));
+                    l_ok boolean := false;
+                
+                    procedure fail(p_message varchar2) is
+                    begin
+                        l_error := p_message;
+                    end;
+                
+                    procedure handle_request is
+                    begin
+                        if not apex_authentication.is_authenticated then
+                            fail('Sua sessão expirou. Entre novamente para continuar.');
+                            return;
+                        end if;
+                        if l_action = 'NEW' then
+                            if not apex_collection.collection_exists(c_collection) then
+                                apex_collection.create_collection(c_collection);
+                            end if;
+                            select count(*) into l_count from apex_collections where collection_name = c_collection;
+                            if l_count >= 20 then
+                                select min(seq_id) into l_seq from apex_collections where collection_name = c_collection;
+                                apex_collection.delete_member(c_collection, l_seq);
+                            end if;
+                            l_token := lower(rawtohex(sys_guid()));
+                            apex_collection.add_member(
+                                p_collection_name => c_collection,
+                                p_c001 => l_token,
+                                p_c002 => lower(rawtohex(sys_guid())));
+                            l_ok := true;
+                            return;
+                        end if;
+                        if l_action <> 'SEND' or l_action is null then
+                            fail('Operação inválida.');
+                            return;
+                        end if;
+                        if l_token is null or not regexp_like(l_token, '^[a-f0-9]{32}$') then
+                            fail('Inicie uma nova conversa para continuar.');
+                            return;
+                        end if;
+                        begin
+                            select c002 into l_remote_session from apex_collections
+                             where collection_name = c_collection and c001 = l_token;
+                        exception when no_data_found then
+                            fail('Esta conversa expirou. Inicie uma nova conversa.');
+                            return;
+                        end;
+                        if trim(l_message) is null or length(l_message) > 8000 then
+                            fail('Escreva uma mensagem de até 8.000 caracteres.');
+                            return;
+                        end if;
+                        l_stage := 'endpoint';
+                        l_endpoint := trim(apex_app_setting.get_value('AIDP_AGENT_ENDPOINT'));
+                        if l_endpoint is null or not regexp_like(l_endpoint, '^https://[^[:space:]]+$', 'i') then
+                            fail('Configure o endpoint HTTPS do agente no ajuste AIDP_AGENT_ENDPOINT.');
+                            return;
+                        end if;
+                        l_stage := 'credential';
+                        l_credential := apex_app_setting.get_value('AIDP_CREDENTIAL_STATIC_ID');
+                        select count(*) into l_count from apex_workspace_credentials
+                         where static_id = l_credential and credential_type_code = apex_credential.c_type_oci;
+                        if l_count = 0 then
+                            fail('A conexão com o agente ainda não foi configurada. Solicite ao administrador a configuração da Web Credential OCI.');
+                            return;
+                        end if;
+                        -- Official AIDP invocation contract. Keep the same server-owned sessionKey
+                        -- across turns; create a new one only for a new conversation.
+                        l_piece := json_object_t();
+                        l_piece.put('type', 'INPUT_TEXT');
+                        l_piece.put('text', l_message);
+                        l_content := json_array_t();
+                        l_content.append(l_piece);
+                        l_item := json_object_t();
+                        l_item.put('role', 'User');
+                        l_item.put('content', l_content);
+                        l_input := json_array_t();
+                        l_input.append(l_item);
+                        l_body := json_object_t();
+                        l_body.put('isStreamEnabled', false);
+                        l_body.put('sessionKey', l_remote_session);
+                        l_body.put('trace', false);
+                        l_body.put('input', l_input);
+                        apex_web_service.g_request_headers.delete;
+                        apex_web_service.g_request_headers(1).name := 'Content-Type';
+                        apex_web_service.g_request_headers(1).value := 'application/json';
+                        apex_web_service.g_request_headers(2).name := 'Accept';
+                        apex_web_service.g_request_headers(2).value := 'application/json';
+                        l_stage := 'request';
+                        l_response := apex_web_service.make_rest_request(
+                            p_url => l_endpoint,
+                            p_http_method => 'POST',
+                            p_body => l_body.to_clob(),
+                            p_credential_static_id => l_credential,
+                            p_transfer_timeout => 120);
+                        l_status := apex_web_service.g_status_code;
+                        if l_status < 200 or l_status >= 300 or l_status is null then
+                            fail(case
+                                when l_status = 401 then 'Falha na autenticação OCI. Solicite a revisão da Web Credential.'
+                                when l_status = 403 then 'A identidade OCI não tem permissão para invocar este agente.'
+                                when l_status = 404 then 'Agente indisponível. Verifique a implantação do endpoint no AIDP.'
+                                when l_status = 429 then 'O agente está recebendo muitas solicitações. Aguarde antes de enviar novamente.'
+                                else 'Não foi possível obter uma resposta do agente. Tente novamente mais tarde.' end);
+                            return;
+                        end if;
+                        l_stage := 'response';
+                        begin
+                            l_json := json_object_t.parse(l_response);
+                        exception when others then
+                            fail('O agente retornou um formato de resposta inesperado.');
+                            return;
+                        end;
+                        -- AIDP can return HTTP 200 with error={"code":"","message":""}.
+                        -- An allocated error object is not by itself evidence of a failure.
+                        l_has_service_error := false;
+                        if l_json.has('error') and not l_json.get('error').is_null() then
+                            l_service_error := l_json.get('error');
+                            if l_service_error.is_object() then
+                                l_service_error_object := treat(l_service_error as json_object_t);
+                                l_has_service_error := trim(l_service_error_object.get_string('code')) is not null
+                                                    or trim(l_service_error_object.get_string('message')) is not null;
+                            elsif l_service_error.is_string() then
+                                l_has_service_error := trim(l_json.get_string('error')) is not null;
+                            else
+                                l_has_service_error := true;
+                            end if;
+                        end if;
+                        if l_has_service_error then
+                            fail('O agente informou uma falha ao processar a mensagem.');
+                            return;
+                        end if;
+                        if lower(l_json.get_string('status')) in ('failed', 'cancelled', 'incomplete', 'in_progress', 'queued') then
+                            fail('O agente não concluiu a resposta. A mensagem pode ter sido processada; ela não será reenviada automaticamente.');
+                            return;
+                        end if;
+                        l_reply := to_clob('');
+                        if l_json.has('output') and l_json.get('output').is_array() then
+                            l_outputs := l_json.get_array('output');
+                            for i in 0 .. l_outputs.get_size() - 1 loop
+                                if l_outputs.get(i).is_object() then
+                                    l_item := treat(l_outputs.get(i) as json_object_t);
+                                    -- Do not expose tool calls, tool results or chain-of-thought.
+                                    if (not l_item.has('type') or lower(l_item.get_string('type')) = 'message')
+                                       and (not l_item.has('role') or lower(l_item.get_string('role')) = 'assistant')
+                                       and l_item.has('content') and l_item.get('content').is_array() then
+                                        l_parts := l_item.get_array('content');
+                                        for j in 0 .. l_parts.get_size() - 1 loop
+                                            if l_parts.get(j).is_object() then
+                                                l_piece := treat(l_parts.get(j) as json_object_t);
+                                                if lower(l_piece.get_string('type')) in ('output_text', 'text')
+                                                   or (not l_piece.has('type') and l_piece.has('text')) then
+                                                    l_text := l_piece.get_clob('text');
+                                                    if l_text is not null then
+                                                        if dbms_lob.getlength(l_reply) > 0 then l_reply := l_reply || chr(10) || chr(10); end if;
+                                                        l_reply := l_reply || l_text;
+                                                    end if;
+                                                elsif lower(l_piece.get_string('type')) = 'refusal' then
+                                                    l_text := l_piece.get_clob('refusal');
+                                                    l_reply := l_reply || l_text;
+                                                end if;
+                                            end if;
+                                        end loop;
+                                    end if;
+                                end if;
+                            end loop;
+                        elsif l_json.has('output_text') then
+                            l_reply := l_json.get_clob('output_text');
+                        end if;
+                        if nvl(dbms_lob.getlength(l_reply), 0) = 0 then
+                            fail('O agente não retornou uma resposta de texto.');
+                            return;
+                        end if;
+                        l_ok := true;
+                    end;
+                begin
+                    begin
+                        handle_request;
+                    exception when others then
+                        l_error_stack := dbms_utility.format_error_stack;
+                        for i in 1 .. 10 loop
+                            l_code := regexp_substr(l_error_stack, 'ORA-[0-9]{5}', 1, i);
+                            exit when l_code is null;
+                            l_oracle_codes := l_oracle_codes || case when i > 1 then ',' end || l_code;
+                        end loop;
+                        -- Record only error codes and stage, never keys, prompts or raw responses.
+                        apex_debug.error('AIDP chat reference=%s stage=%s codes=%s', l_reference, l_stage, l_oracle_codes);
+                        l_ok := false;
+                        if instr(l_error_stack, 'ORA-24247') > 0 then
+                            fail('O banco bloqueou o acesso de rede ao AIDP (ORA-24247). Solicite a liberação HTTPS do host ao administrador.');
+                        elsif instr(l_error_stack, 'ORA-29024') > 0 then
+                            fail('Falha na validação do certificado HTTPS (ORA-29024). Solicite a revisão da confiança TLS da instância APEX.');
+                        elsif instr(l_error_stack, 'ORA-29276') > 0 or instr(l_error_stack, 'ORA-12535') > 0 then
+                            fail('O tempo de espera terminou. A mensagem pode ter sido processada pelo agente; ela não será reenviada automaticamente.');
+                        else
+                            fail('Não foi possível concluir a solicitação. Informe a referência ao administrador: ' || l_reference);
+                        end if;
+                    end;
+                    apex_json.open_object;
+                    apex_json.write('ok', l_ok);
+                    if l_ok then
+                        apex_json.write('conversation', l_token);
+                        if l_action = 'SEND' then apex_json.write('reply', l_reply); end if;
+                    else
+                        apex_json.write('message', l_error);
+                        apex_json.write('stage', l_stage);
+                        apex_json.write('httpStatus', l_status);
+                        apex_json.write('oracleCodes', l_oracle_codes);
+                        apex_json.write('reference', l_reference);
+                    end if;
+                    apex_json.close_object;
+                end;
+                ```
+        }
+        execution {
+            sequence: 10
+            point: ajaxCallback
+        }
+        advanced {
+            executionMappingIdentifier: 47392598800401306
+        }
+        security {
+            authorizationScheme: mustNotBePublicUser
+        }
+    )
+
+)
+

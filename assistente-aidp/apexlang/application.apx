@@ -1,0 +1,74 @@
+app TESTE_AGENT (
+    name: Assistente AIDP
+    logo {
+        type: text
+        text: &APP_TITLE.
+    }
+    navigation {
+        homeUrl: {
+            page: 1
+        }
+        loginUrl: {
+            page: LOGIN
+        }
+    }
+    navigationMenu {
+        listTemplate: @/side-navigation-menu
+        templateOptions: [
+            #DEFAULT#
+            js-defaultCollapsed
+            js-navCollapsed--hidden
+            t-TreeNav--styleA
+        ]
+        list: @navigation-menu
+    }
+    navigationBar {
+        list: @navigation-bar
+        listTemplate: @/navigation-bar
+        templateOptions: #DEFAULT#
+    }
+    userInterface {
+        currentTheme: @universal-theme
+        globalPage: 0
+        addBuiltWithApexToFooter: false
+    }
+    appFormatMasks {
+        date: DS
+        timestamp: DS
+        timestampTimeZone: DS
+    }
+    css {
+        fileUrls: #APP_FILES#css/aidp-chat.css?v=4
+    }
+    authentication {
+        scheme: @oracle-apex-accounts
+    }
+    globalization {
+        primaryLanguage: pt-br
+    }
+    progressiveWebApp {
+        installable: true
+        themeColor: #102c3e
+        backgroundColor: #f4f6f9
+        appShortName: Agente AIDP
+    }
+    runtime {
+        allowFeedback: true
+        compatibilityMode: 24.2
+    }
+
+    appSetting AIDP_AGENT_ENDPOINT (
+        value {
+            onUpgradeKeepValue: true
+        }
+    )
+
+    appSetting AIDP_CREDENTIAL_STATIC_ID (
+        value {
+            staticValue: AIDP_AGENT_OCI
+            onUpgradeKeepValue: true
+        }
+    )
+
+)
+
