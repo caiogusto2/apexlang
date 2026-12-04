@@ -54,4 +54,4 @@ https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/manifest.j
 
 **Oracle APEX:** Exportação da versão 26.2.1, aplicação 117 (Release 1.0).
 
-**Link:** [Arquivos e configuração da aplicação](investimentos/)
+**Link:** [Arquivos e instruções de restauração](investimentos/)
