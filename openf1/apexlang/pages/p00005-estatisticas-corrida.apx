@@ -1,0 +1,869 @@
+page 5 (
+    name: Estatísticas da corrida
+    alias: ESTATISTICAS-CORRIDA
+    title: Estatísticas da corrida
+    appearance {
+        pageTemplate: @/minimal-no-navigation
+        templateOptions: #DEFAULT#
+        cssClasses: openf1-race
+    }
+    javaScript {
+        executeWhenPageLoads:
+            ```javascript-browser
+            document.querySelectorAll(".race-podium img").forEach(image => {
+                if (image.complete) {
+                    image.hidden = image.naturalWidth === 0;
+                } else {
+                    image.addEventListener("error", () => { image.hidden = true; }, { once: true });
+                }
+            });
+            ```
+    }
+    security {
+        authentication: public
+    }
+
+    region cabecalho-corrida (
+        name: Corrida
+        type: staticContent
+        source {
+            htmlCode:
+                ```html
+                <header class="race-header">
+                  <a class="race-back" href="f?p=&APP_ID.:1:&APP_SESSION."><span aria-hidden="true">←</span> Calendário de corridas</a>
+                  <div class="grid-brand"><span class="grid-wordmark">Open<span>F1</span></span><span class="grid-brand-label">Grid de Largada</span></div>
+                  <h1>&P5_GP_NAME!HTML.</h1>
+                  <p class="race-metadata"><span class="race-metadata-circuit"><span class="openf1-country-flag &P5_FLAG_CLASS!ATTR." role="img" aria-label="&P5_COUNTRY!ATTR."></span>&P5_CIRCUIT!HTML.</span><span>&P5_RACE_DATE!HTML.</span><span>&P5_SEASON!HTML.</span></p>
+                </header>
+                ```
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes-no-grid
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    region clima-corrida (
+        name: Clima da corrida
+        type: dynamicContent
+        source {
+            plsqlFunctionBody:
+                ```plsql
+                declare
+                    l_total number;
+                    l_wet number;
+                    l_summary varchar2(160);
+                begin
+                    select count(case when c."rainfall" in (0, 1) then 1 end),
+                           count(case when c."rainfall" = 1 then 1 end)
+                      into l_total, l_wet
+                      from clima_encontros c
+                     where c."session_key" = :P5_SESSION_ID;
+                
+                    if l_total = 0 then
+                        l_summary := 'Sem leituras de chuva registradas.';
+                    elsif l_wet = 0 then
+                        l_summary := 'Sem chuva registrada em ' || l_total || ' leituras.';
+                    else
+                        l_summary := 'Chuva registrada em ' || l_wet || ' de ' || l_total || ' leituras.';
+                    end if;
+                    return to_clob('<p class="race-weather-summary">' ||
+                        apex_escape.html(l_summary) || '</p>');
+                end;
+                ```
+        }
+        layout {
+            sequence: 40
+            slot: body
+            startNewRow: false
+            columnSpan: 5
+            columnCssClasses: race-weather-col
+        }
+        appearance {
+            template: @/standard
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            htmlDomId: race-weather
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P5_SESSION_ID
+        }
+    )
+
+    region corrida-indisponivel (
+        name: Corrida indisponível
+        type: staticContent
+        source {
+            htmlCode: <p class="race-empty">As estatísticas da corrida principal ainda não estão disponíveis para este Grande Prêmio.</p>
+        }
+        layout {
+            sequence: 15
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes-no-grid
+            templateOptions: #DEFAULT#
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P5_SESSION_ID
+        }
+    )
+
+    region indicadores-corrida (
+        name: KPIs da corrida
+        type: cards
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                WITH resumo AS (
+                    SELECT COUNT(v."lap_number") AS total_voltas,
+                           AVG(v."lap_duration") AS tempo_medio,
+                           MIN(v."lap_duration") AS volta_rapida,
+                           MAX(v."lap_duration") AS volta_lenta
+                    FROM volta_encontros v
+                    WHERE v."session_key" = :P5_SESSION_ID
+                      AND v."lap_duration" IS NOT NULL
+                )
+                SELECT chave, valor
+                FROM (
+                    SELECT 1 AS ordem, 'Voltas registradas' AS chave,
+                           TO_CHAR(total_voltas, 'FM999G999G990', 'NLS_NUMERIC_CHARACTERS='',.''') AS valor
+                    FROM resumo
+                    UNION ALL
+                    SELECT 2, 'Tempo médio por volta',
+                           CASE WHEN tempo_medio IS NOT NULL THEN
+                               TO_CHAR(tempo_medio, 'FM999990D000', 'NLS_NUMERIC_CHARACTERS='',.''') || ' s'
+                           ELSE '—' END
+                    FROM resumo
+                    UNION ALL
+                    SELECT 3, 'Volta mais rápida',
+                           CASE WHEN volta_rapida IS NOT NULL THEN
+                               TO_CHAR(volta_rapida, 'FM999990D000', 'NLS_NUMERIC_CHARACTERS='',.''') || ' s'
+                           ELSE '—' END
+                    FROM resumo
+                    UNION ALL
+                    SELECT 4, 'Volta mais lenta',
+                           CASE WHEN volta_lenta IS NOT NULL THEN
+                               TO_CHAR(volta_lenta, 'FM999990D000', 'NLS_NUMERIC_CHARACTERS='',.''') || ' s'
+                           ELSE '—' END
+                    FROM resumo
+                )
+                ORDER BY ordem
+                ```
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/cards-container
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            htmlDomId: race-kpis
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P5_SESSION_ID
+        }
+        componentAppearance {
+            gridColumns: 4
+        }
+        title {
+            column: CHAVE
+        }
+        subtitle {
+            column: VALOR
+        }
+    )
+
+    region podio-corrida (
+        name: Pódio da corrida
+        type: dynamicContent
+        source {
+            plsqlFunctionBody:
+                ```plsql
+                declare
+                    l_html clob;
+                    l_portrait varchar2(4000);
+                    l_initials varchar2(40);
+                begin
+                    for r in (
+                        with final_positions as (
+                            select p."driver_number" as driver_number,
+                                   min(p."position") keep (dense_rank last order by p."date") as position,
+                                   max(p."position") keep (dense_rank last order by p."date") as position_max
+                              from posicao_encontros p
+                              join sessoes s on s."session_key" = p."session_key"
+                             where p."session_key" = :P5_SESSION_ID
+                               and s."date_end" <= sys_extract_utc(systimestamp)
+                               and p."date" is not null
+                               and p."position" is not null
+                               and p."driver_number" is not null
+                             group by p."driver_number"
+                        ),
+                        top_three as (
+                            select driver_number, position, position_max
+                              from final_positions
+                             where position between 1 and 3 or position_max between 1 and 3
+                        ),
+                        complete_podium as (
+                            select count(*) as driver_count
+                              from top_three
+                            having count(*) = 3 and count(distinct position) = 3
+                               and min(case when position = position_max then 1 else 0 end) = 1
+                        ),
+                        race_drivers as (
+                            select "driver_number" as driver_number,
+                                   min("full_name") as full_name,
+                                   min("name_acronym") as name_acronym,
+                                   min("team_name") as team_name,
+                                   min("headshot_url") as headshot_url
+                              from pilotos
+                             where "session_key" = :P5_SESSION_ID
+                             group by "driver_number"
+                        )
+                        select f.position, f.driver_number,
+                               coalesce(p.full_name, 'Piloto #' || f.driver_number) as driver_name,
+                               p.name_acronym, p.team_name, p.headshot_url
+                          from top_three f
+                          cross join complete_podium
+                          left join race_drivers p on p.driver_number = f.driver_number
+                         order by f.position
+                    ) loop
+                        if l_html is null then
+                            l_html := to_clob('<section class="race-podium" aria-labelledby="podium-title">' ||
+                                '<h2 id="podium-title">Pódio da corrida</h2>' ||
+                                '<p class="podium-source">Posições finais registradas</p>' ||
+                                '<ol class="podium-grid">');
+                        end if;
+                
+                        l_initials := coalesce(r.name_acronym, to_char(r.driver_number));
+                        l_portrait := null;
+                        if regexp_like(r.headshot_url, '^https://(media|www)[.]formula1[.]com/', 'i') then
+                            l_portrait := '<img src="' || apex_escape.html_attribute(r.headshot_url) ||
+                                '" alt="" decoding="async">';
+                        end if;
+                
+                        l_html := l_html || '<li class="podium-place podium-place--' || r.position || '">' ||
+                            '<div class="podium-portrait"><span class="podium-initials" aria-hidden="true">' ||
+                            apex_escape.html(l_initials) || '</span>' || l_portrait || '</div>' ||
+                            '<div class="podium-step"><span class="podium-rank">' || r.position || 'º</span>' ||
+                            '<p class="podium-driver">' || apex_escape.html(r.driver_name) || '</p>' ||
+                            '<p class="podium-team">' || apex_escape.html(r.team_name) || '</p>' ||
+                            '</div></li>';
+                    end loop;
+                
+                    if l_html is null then
+                        return to_clob('<section class="race-podium" aria-labelledby="podium-title">' ||
+                            '<h2 id="podium-title">Pódio da corrida</h2>' ||
+                            '<p class="podium-source">As três posições finais ainda não estão disponíveis nos dados da corrida.</p></section>');
+                    end if;
+                    return l_html || '</ol></section>';
+                end;
+                ```
+        }
+        layout {
+            sequence: 18
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes-no-grid
+            templateOptions: #DEFAULT#
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P5_SESSION_ID
+        }
+    )
+
+    region temperatura-corrida (
+        name: Temperatura (°C)
+        type: chart
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select cast(c."date" as date) as reading_at,
+                           c."air_temperature" as air_temperature,
+                           c."track_temperature" as track_temperature
+                  from clima_encontros c
+                 where c."session_key" = :P5_SESSION_ID
+                   and c."date" is not null
+                   and (c."air_temperature" is not null or c."track_temperature" is not null)
+                 order by c."date"
+                ```
+        }
+        layout {
+            sequence: 10
+            parentRegion: @clima-corrida
+            slot: subRegions
+        }
+        appearance {
+            template: @/standard
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            htmlDomId: race-weather-temperature
+        }
+        chart {
+            type: line
+        }
+        chartLayout {
+            height: 198
+        }
+        dataCursor {
+            cursor: true
+            behavior: snap
+        }
+        settings {
+            timeAxisType: enabled
+        }
+        messages {
+            whenNoDataFound: Nenhuma leitura disponível nesta corrida.
+        }
+
+        series ar (
+            name: Ar
+            execution {
+                sequence: 10
+            }
+            source {
+                location: regionSource
+            }
+            columnMapping {
+                label: READING_AT
+                value: AIR_TEMPERATURE
+            }
+            appearance {
+                color: #385b61
+            }
+            performance {
+                maxRowsToProcess: 1000
+            }
+        )
+
+        series pista (
+            name: Pista
+            execution {
+                sequence: 20
+            }
+            source {
+                location: regionSource
+            }
+            columnMapping {
+                label: READING_AT
+                value: TRACK_TEMPERATURE
+            }
+            appearance {
+                color: #7d1426
+            }
+            performance {
+                maxRowsToProcess: 1000
+            }
+        )
+
+        axis x (
+            name: x
+            value {
+                format: timeShort
+            }
+        )
+
+        axis y (
+            name: y
+            value {
+                format: decimal
+                decimalPlaces: 0
+                formatScaling: none
+                baselineScaling: min
+            }
+        )
+
+    )
+
+    region tempos-pilotos (
+        name: Estatísticas por piloto
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                WITH tempos AS (
+                    SELECT v."driver_number" AS numero,
+                           COUNT(v."lap_number") AS voltas,
+                           MIN(v."lap_duration") AS rapida,
+                           AVG(v."lap_duration") AS media,
+                           MAX(v."lap_duration") AS lenta
+                    FROM volta_encontros v
+                    WHERE v."session_key" = :P5_SESSION_ID
+                      AND v."lap_duration" IS NOT NULL
+                    GROUP BY v."driver_number"
+                ), pilotos_corrida AS (
+                    SELECT p."driver_number" AS numero,
+                           MIN(p."full_name") AS nome,
+                           MIN(p."team_name") AS equipe
+                    FROM pilotos p
+                    WHERE p."session_key" = :P5_SESSION_ID
+                    GROUP BY p."driver_number"
+                )
+                SELECT COALESCE(p.nome, 'Piloto #' || TO_CHAR(t.numero), 'Piloto não identificado') AS piloto,
+                       p.equipe,
+                       t.voltas,
+                       TO_CHAR(t.rapida, 'FM999990D000', 'NLS_NUMERIC_CHARACTERS='',.''') AS rapida,
+                       TO_CHAR(t.media, 'FM999990D000', 'NLS_NUMERIC_CHARACTERS='',.''') AS media,
+                       TO_CHAR(t.lenta, 'FM999990D000', 'NLS_NUMERIC_CHARACTERS='',.''') AS lenta
+                FROM tempos t
+                LEFT JOIN pilotos_corrida p ON p.numero = t.numero
+                ORDER BY t.rapida, t.numero
+                ```
+        }
+        layout {
+            sequence: 30
+            slot: body
+            rowCssClasses: race-insights-grid
+            columnSpan: 7
+            columnCssClasses: race-driver-col
+        }
+        appearance {
+            template: @/standard
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            htmlDomId: race-stats
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P5_SESSION_ID
+        }
+        reportLayout {
+            numberOfRows: 50
+        }
+        componentAppearance {
+            template: @/standard
+            templateOptions: #DEFAULT#
+        }
+        pagination {
+            type: showAll
+        }
+        messages {
+            whenNoDataFound: Nenhum tempo de volta foi registrado nesta corrida.
+        }
+
+        column EQUIPE (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            heading {
+                heading: Equipe
+            }
+            layout {
+                sequence: 20
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column LENTA (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            heading {
+                heading: Mais lenta (s)
+                alignment: end
+            }
+            layout {
+                sequence: 60
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column MEDIA (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            heading {
+                heading: Média (s)
+                alignment: end
+            }
+            layout {
+                sequence: 50
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column PILOTO (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            heading {
+                heading: Piloto
+            }
+            layout {
+                sequence: 10
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column RAPIDA (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            heading {
+                heading: Mais rápida (s)
+                alignment: end
+            }
+            layout {
+                sequence: 40
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+        column VOLTAS (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            heading {
+                heading: Voltas
+                alignment: end
+            }
+            layout {
+                sequence: 30
+                columnAlignment: end
+            }
+            sorting {
+                sortable: false
+            }
+        )
+
+    )
+
+    region umidade-corrida (
+        name: Umidade relativa (%)
+        type: chart
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select cast(c."date" as date) as reading_at,
+                           c."humidity" as humidity
+                  from clima_encontros c
+                 where c."session_key" = :P5_SESSION_ID
+                   and c."date" is not null
+                   and (c."humidity" is not null)
+                 order by c."date"
+                ```
+        }
+        layout {
+            sequence: 20
+            parentRegion: @clima-corrida
+            slot: subRegions
+        }
+        appearance {
+            template: @/standard
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            htmlDomId: race-weather-humidity
+        }
+        chart {
+            type: line
+        }
+        chartLayout {
+            height: 198
+        }
+        dataCursor {
+            cursor: true
+            behavior: snap
+        }
+        settings {
+            timeAxisType: enabled
+        }
+        legend {
+            show: false
+        }
+        messages {
+            whenNoDataFound: Nenhuma leitura disponível nesta corrida.
+        }
+
+        series umidade (
+            name: Umidade
+            execution {
+                sequence: 10
+            }
+            source {
+                location: regionSource
+            }
+            columnMapping {
+                label: READING_AT
+                value: HUMIDITY
+            }
+            appearance {
+                color: #7d1426
+            }
+            performance {
+                maxRowsToProcess: 1000
+            }
+        )
+
+        axis x (
+            name: x
+            value {
+                format: timeShort
+            }
+        )
+
+        axis y (
+            name: y
+            value {
+                format: decimal
+                decimalPlaces: 0
+                formatScaling: none
+                baselineScaling: min
+            }
+        )
+
+    )
+
+    region vento-corrida (
+        name: Velocidade do vento (m/s)
+        type: chart
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select cast(c."date" as date) as reading_at,
+                           c."wind_speed" as wind_speed
+                  from clima_encontros c
+                 where c."session_key" = :P5_SESSION_ID
+                   and c."date" is not null
+                   and (c."wind_speed" is not null)
+                 order by c."date"
+                ```
+        }
+        layout {
+            sequence: 30
+            parentRegion: @clima-corrida
+            slot: subRegions
+        }
+        appearance {
+            template: @/standard
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            htmlDomId: race-weather-wind
+        }
+        chart {
+            type: line
+        }
+        chartLayout {
+            height: 198
+        }
+        dataCursor {
+            cursor: true
+            behavior: snap
+        }
+        settings {
+            timeAxisType: enabled
+        }
+        legend {
+            show: false
+        }
+        messages {
+            whenNoDataFound: Nenhuma leitura disponível nesta corrida.
+        }
+
+        series vento (
+            name: Vento
+            execution {
+                sequence: 10
+            }
+            source {
+                location: regionSource
+            }
+            columnMapping {
+                label: READING_AT
+                value: WIND_SPEED
+            }
+            appearance {
+                color: #385b61
+            }
+            performance {
+                maxRowsToProcess: 1000
+            }
+        )
+
+        axis x (
+            name: x
+            value {
+                format: timeShort
+            }
+        )
+
+        axis y (
+            name: y
+            value {
+                min: 0
+                format: decimal
+                decimalPlaces: 1
+                formatScaling: none
+            }
+        )
+
+    )
+
+    pageItem P5_CIRCUIT (
+        type: hidden
+        layout {
+            sequence: 40
+            slot: body
+        }
+        security {
+            sessionStateProtection: restricted
+        }
+    )
+
+    pageItem P5_COUNTRY (
+        type: hidden
+        layout {
+            sequence: 70
+            slot: body
+        }
+        security {
+            sessionStateProtection: restricted
+        }
+    )
+
+    pageItem P5_FLAG_CLASS (
+        type: hidden
+        layout {
+            sequence: 80
+            slot: body
+        }
+        security {
+            sessionStateProtection: restricted
+        }
+    )
+
+    pageItem P5_GP_NAME (
+        type: hidden
+        layout {
+            sequence: 30
+            slot: body
+        }
+        security {
+            sessionStateProtection: restricted
+        }
+    )
+
+    pageItem P5_MEETING_ID (
+        type: hidden
+        layout {
+            sequence: 10
+            slot: body
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P5_RACE_DATE (
+        type: hidden
+        layout {
+            sequence: 50
+            slot: body
+        }
+        security {
+            sessionStateProtection: restricted
+        }
+    )
+
+    pageItem P5_SEASON (
+        type: hidden
+        layout {
+            sequence: 60
+            slot: body
+        }
+        security {
+            sessionStateProtection: restricted
+        }
+    )
+
+    pageItem P5_SESSION_ID (
+        type: hidden
+        layout {
+            sequence: 20
+            slot: body
+        }
+        security {
+            sessionStateProtection: restricted
+        }
+    )
+
+    process carregar-corrida (
+        name: Carregar corrida principal
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                begin
+                    select e."meeting_name", e."circuit_short_name",
+                           to_char(coalesce(s."date_start", e."date_start"), 'DD/MM/YYYY'),
+                           e."year", s."session_key", e."country_name",
+                           (select min(b.icone_class)
+                              from bandeiras b
+                             where b."country_name" = e."country_name"
+                               and regexp_like(b.icone_class, '^fa-flag-[a-z]{2}$', 'c'))
+                      into :P5_GP_NAME, :P5_CIRCUIT, :P5_RACE_DATE, :P5_SEASON, :P5_SESSION_ID,
+                           :P5_COUNTRY, :P5_FLAG_CLASS
+                      from encontros e
+                      left join sessoes s
+                        on s."meeting_key" = e."meeting_key"
+                       and upper(trim(s."session_name")) = 'RACE'
+                       and upper(trim(s."session_type")) = 'RACE'
+                     where e."meeting_key" = to_number(:P5_MEETING_ID default null on conversion error)
+                       and e."date_start" <= current_date
+                     order by s."session_key"
+                     fetch first 1 row only;
+                exception
+                    when no_data_found then
+                        :P5_GP_NAME := 'Corrida indisponível';
+                        :P5_CIRCUIT := null;
+                        :P5_RACE_DATE := null;
+                        :P5_SEASON := null;
+                        :P5_SESSION_ID := null;
+                        :P5_COUNTRY := null;
+                        :P5_FLAG_CLASS := null;
+                end;
+                ```
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 9652451958983014
+        }
+    )
+
+)
+

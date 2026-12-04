@@ -1,0 +1,72 @@
+app OPENF1118 (
+    name: OpenF1 APEXLANG
+    logo {
+        type: text
+        text: OpenF1
+    }
+    navigation {
+        homeUrl: {
+            page: 1
+        }
+        loginUrl: {
+            page: LOGIN
+        }
+    }
+    navigationMenu {
+        listTemplate: @/side-navigation-menu
+        templateOptions: [
+            #DEFAULT#
+            js-defaultCollapsed
+            js-navCollapsed--hidden
+            t-TreeNav--styleA
+        ]
+        list: @navigation-menu
+    }
+    navigationBar {
+        list: @navigation-bar
+        listTemplate: @/navigation-bar
+        templateOptions: #DEFAULT#
+    }
+    userInterface {
+        currentTheme: @universal-theme
+        globalPage: 0
+        addBuiltWithApexToFooter: false
+    }
+    appFormatMasks {
+        date: DD-MON-YYYY HH24:MI
+        dateTime: DD-MON-YYYY HH24:MI
+        timestamp: DD-MON-YYYY HH24:MI
+        timestampTimeZone: DD-MON-YYYY HH24:MI
+    }
+    css {
+        fileUrls: #APP_FILES#openf1-theme.css?v=20261204-weather
+    }
+    authentication {
+        scheme: @oracle-apex-accounts
+    }
+    security {
+        allowBotAccess: true
+    }
+    globalization {
+        autoTimeZone: true
+    }
+    progressiveWebApp {
+        installable: true
+        display: fullscreen
+    }
+    runtime {
+        allowFeedback: true
+        compatibilityMode: 24.2
+    }
+    advanced {
+        modernizeApp: true
+    }
+
+    substitution APP_NAME (
+        value {
+            staticValue: OpenF1
+        }
+    )
+
+)
+

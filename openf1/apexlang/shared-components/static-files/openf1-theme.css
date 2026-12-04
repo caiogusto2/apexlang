@@ -1,0 +1,917 @@
+:root {
+  --openf1-red: #d02435;
+  --openf1-red-dark: #ad192b;
+  --openf1-ink: #15171d;
+  --openf1-muted: #5c606c;
+  --openf1-surface: #f4f4f6;
+  --openf1-line: #dedfe6;
+}
+
+body {
+  --ut-palette-primary: var(--openf1-red);
+  --ut-palette-primary-contrast: #fff;
+  --ut-focus-outline-color: var(--openf1-red-dark);
+}
+
+.t-Button--hot {
+  --a-button-background-color: var(--openf1-red-dark);
+  --a-button-text-color: #fff;
+  --a-button-hover-background-color: #8c1423;
+  --a-button-hover-text-color: #fff;
+}
+
+.t-Region, .t-CardsRegion, .t-IRR-region, .t-Button, .t-Form-inputContainer .apex-item-text {
+  --ut-component-border-radius: 12px;
+}
+
+.t-Dialog-body {
+  background-color: var(--openf1-surface);
+}
+
+body.t-PageBody--login .t-Login-region {
+  border-top-color: var(--openf1-red) !important;
+  background: linear-gradient(145deg, #292932, #14151a 65%) !important;
+}
+
+body.t-PageBody--login .t-Login-container {
+  background: radial-gradient(ellipse at 50% 12%, #f8e5e7, transparent 60%), var(--openf1-surface) !important;
+}
+
+.openf1-details .t-Body-title {
+  background: var(--openf1-ink) !important;
+  border-bottom-color: var(--openf1-red);
+}
+
+#openf1-detail-hero {
+  color: #f7f7fb;
+  background: radial-gradient(ellipse at 86% 42%, #422229, transparent 62%), var(--openf1-ink);
+}
+
+#openf1-detail-hero .t-HeroRegion-title {
+  color: inherit;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: -.035em;
+}
+
+.openf1-details #MAPA_PISTA {
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+
+:is(.openf1-home, .openf1-race) {
+  --grid-paper: #f3ebe2;
+  --grid-ink: #271415;
+  --grid-red: #7d1426;
+  --grid-rule: #c9b5a8;
+  background: var(--grid-paper);
+  color: var(--grid-ink);
+}
+
+:is(.openf1-home, .openf1-race) :is(.t-Body, .t-Body-main, .t-Body-content, .t-Body-title, .t-Body-mainContent) {
+  background: transparent !important;
+  border: 0;
+  box-shadow: none !important;
+}
+
+:is(.openf1-home, .openf1-race) .t-Body {
+  background: radial-gradient(ellipse at 80% 28%, #fbf6f0 0, transparent 60%),
+    linear-gradient(135deg, #efe4d9, var(--grid-paper)) !important;
+}
+
+:is(.openf1-home, .openf1-race) .t-Body-mainContent::before,
+:is(.openf1-home, .openf1-race) .t-Body-title::after {
+  display: none !important;
+}
+
+.openf1-home .t-Body-title {
+  padding-inline: clamp(22px, 6vw, 104px);
+}
+
+.openf1-home .t-Body-contentInner {
+  box-sizing: border-box;
+  max-width: 1680px;
+  margin-inline: auto;
+  padding: 4px 0 56px;
+}
+
+#race_hero {
+  position: relative;
+  width: min(100%, 1472px);
+  margin: 0 auto;
+  padding: clamp(22px, 4vw, 56px) 0 12px;
+  border: 0;
+  color: var(--grid-ink);
+  background: transparent;
+  box-shadow: none;
+}
+
+#race_hero::before {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 14px);
+  width: clamp(16px, 3.8vw, 70px);
+  height: 78%;
+  content: "";
+  background: var(--grid-red);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+#race_hero .t-HeroRegion-wrap,
+#race_hero .t-HeroRegion-top {
+  padding: 0;
+}
+
+#race_hero .t-HeroRegion-col--left {
+  display: none;
+}
+
+#race_hero .t-HeroRegion-col--content {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+#race_hero .t-HeroRegion-title {
+  margin: 14px 0 0;
+  color: var(--grid-ink);
+  font-size: clamp(30px, 4vw, 60px);
+  font-weight: 850;
+  font-style: italic;
+  line-height: 1.04;
+  letter-spacing: -.055em;
+}
+
+.grid-brand {
+  order: -1;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.grid-wordmark {
+  color: var(--grid-ink);
+  font-size: clamp(24px, 3vw, 44px);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1.1;
+  letter-spacing: -.065em;
+}
+
+.grid-wordmark span {
+  color: var(--grid-red);
+}
+
+.grid-brand-label,
+.grid-preview-label {
+  color: var(--grid-red);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+}
+
+.grid-brand-label {
+  padding-inline-start: 15px;
+  border-inline-start: 1px solid var(--grid-red);
+}
+
+#filtros {
+  margin: 4px 0 23px;
+}
+
+#filtros .t-Form-fieldContainer,
+#filtros .t-Form-inputContainer {
+  padding: 0;
+}
+
+#filtros #P1_RADIO_LABEL {
+  position: static;
+  display: block;
+  margin: 0 0 5px;
+  color: var(--grid-ink);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  transform: none;
+}
+
+#P1_RADIO .apex-item-grid-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  width: auto;
+  margin-inline-start: 6px;
+}
+
+#P1_RADIO .apex-item-option {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
+}
+
+#P1_RADIO label {
+  min-width: clamp(55px, 6vw, 102px);
+  margin: 0;
+  padding: 8px 11px;
+  transform: skewX(-13deg);
+  color: var(--grid-ink);
+  background: #e6d8cf;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+#P1_RADIO label::before,
+#P1_RADIO label::after {
+  display: none;
+}
+
+#P1_RADIO input:checked + label {
+  color: #fff;
+  background: var(--grid-red);
+}
+
+#P1_RADIO input:focus-visible + label {
+  outline: 2px solid var(--grid-red);
+  outline-offset: 2px;
+}
+
+.openf1-home .grid-lineup-row {
+  display: grid;
+  grid-template-columns: minmax(340px, .9fr) minmax(0, 1.35fr);
+  gap: clamp(18px, 3.3vw, 55px);
+  align-items: start;
+  margin-inline: 0;
+}
+
+.openf1-home .grid-lineup-row > .col {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  padding: 0;
+}
+
+#race_cards {
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#race_cards .t-CardsRegion-body {
+  padding: 0;
+}
+
+#race_cards .a-CardView-items {
+  display: block;
+  padding: 0 7px 2px 3px;
+  margin: 0;
+  max-height: min(55vh, 520px);
+  min-height: min(120px, 25vh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--grid-rule) transparent;
+}
+
+#race_cards .a-CardView-item {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.grid-table-heading,
+#race_cards .a-CardView-headerBody {
+  display: grid;
+  grid-template-columns: 45px minmax(0, 1.35fr) minmax(0, 1fr);
+  column-gap: 11px;
+  align-items: center;
+}
+
+.grid-table-heading {
+  padding: 0 23px 8px 14px;
+  color: var(--grid-ink);
+  font-size: 10px;
+  font-weight: 790;
+  letter-spacing: .105em;
+  text-transform: uppercase;
+}
+
+#race_cards .a-CardView {
+  position: relative;
+  color: var(--grid-ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--grid-rule);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#race_cards .a-CardView:has([aria-current="true"]) {
+  color: #fff8f1;
+  background: var(--grid-red);
+  border-color: var(--grid-red);
+}
+
+#race_cards .a-CardView:hover:not(:has([aria-current="true"])) {
+  background-color: #e9dcd1;
+}
+
+#race_cards .a-CardView:focus-within {
+  outline: 2px solid var(--grid-red);
+  outline-offset: -2px;
+}
+
+#race_cards .a-CardView:has([aria-current="true"]):focus-within {
+  outline-color: #fff8f1;
+}
+
+#race_cards .a-CardView-header {
+  min-height: 51px;
+  padding: 6px 13px;
+}
+
+#race_cards .a-CardView-headerBody {
+  width: 100%;
+  min-width: 0;
+  text-align: start;
+}
+
+#race_cards :is(.race-round, .race-name, .race-circuit, .a-CardView-subTitle) {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+#race_cards .race-round {
+  grid-area: 1 / 1 / span 2;
+  color: inherit;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+}
+
+#race_cards .race-name {
+  grid-area: 1 / 2;
+  font-size: 15px;
+  font-weight: 790;
+  line-height: 1.15;
+}
+
+#race_cards .race-circuit {
+  grid-area: 1 / 3 / span 2;
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 650;
+  line-height: 1.16;
+}
+
+#race_cards .a-CardView-subTitle {
+  grid-area: 2 / 2;
+  margin: 3px 0 0;
+  font-size: 11px;
+  opacity: .86;
+}
+
+.grid-preview {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, .42fr);
+  align-items: center;
+  min-height: 365px;
+  padding-inline-start: 14px;
+  border-inline-start: 1px solid #b87b7c;
+}
+
+.grid-preview-art {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  height: clamp(240px, 30vw, 445px);
+}
+
+.grid-preview-art::before {
+  position: absolute;
+  z-index: -1;
+  inset: 55% 11% 10%;
+  border-radius: 50%;
+  content: "";
+  background: #7d5e4d;
+  filter: blur(26px);
+  opacity: .15;
+}
+
+.grid-preview-art canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.grid-preview [hidden] {
+  display: none;
+}
+
+.grid-preview-copy {
+  z-index: 1;
+  padding: 0 0 0 2px;
+}
+
+.grid-preview-label {
+  margin: 0 0 12px;
+  line-height: 1.6;
+}
+
+.grid-preview-label::after {
+  display: block;
+  width: 32px;
+  height: 1px;
+  margin-top: 9px;
+  background: var(--grid-red);
+  content: "";
+}
+
+#openf1-selected {
+  margin: 0;
+  color: var(--grid-red);
+  font-size: clamp(22px, 2.7vw, 48px);
+  font-weight: 850;
+  font-style: italic;
+  letter-spacing: -.048em;
+  overflow-wrap: anywhere;
+  line-height: 1.03;
+}
+
+.grid-preview-race,
+.grid-preview-status {
+  margin: 8px 0;
+  color: #5f4540;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.grid-preview-race,
+.race-metadata-circuit {
+  display: inline-flex;
+  align-items: center;
+  gap: .5em;
+}
+
+.openf1-country-flag[class*="fa-flag-"] {
+  display: inline-block;
+  flex: 0 0 auto;
+  inline-size: 24px;
+  block-size: 16px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  filter: saturate(.76) sepia(.12);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(77 35 32 / .18);
+}
+
+.race-metadata .openf1-country-flag[class*="fa-flag-"] {
+  inline-size: 27px;
+  block-size: 18px;
+}
+
+.grid-preview-status:empty {
+  display: none;
+}
+
+.grid-preview-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .5em;
+  margin-top: 10px;
+  padding: 10px 17px;
+  color: #fff8f4;
+  background: var(--grid-red);
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.grid-preview-link:hover,
+.grid-preview-link:focus-visible {
+  color: #fff;
+  background: #53111d;
+}
+
+.grid-preview-link:focus-visible {
+  outline: 2px solid var(--grid-red);
+  outline-offset: 3px;
+}
+
+@media (min-width: 1051px) {
+  .grid-track-column {
+    margin-top: -90px;
+  }
+}
+
+@media (max-width: 1050px) {
+  .grid-preview {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .grid-preview-copy {
+    padding: 0 10px 14px;
+  }
+}
+
+@media (max-width: 750px) {
+  .openf1-home .t-Body-contentInner {
+    padding-inline: 18px;
+  }
+
+  .openf1-home .grid-lineup-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  .openf1-home .grid-track-column {
+    grid-row: 1;
+  }
+
+  .grid-preview {
+    grid-template-columns: minmax(0, 1fr) minmax(114px, .49fr);
+    padding: 0 0 10px;
+    border-inline-start: 0;
+    border-bottom: 1px solid var(--grid-rule);
+  }
+
+  .grid-preview-art {
+    height: clamp(140px, 44vw, 270px);
+  }
+
+  .grid-preview-copy {
+    padding: 0 3px;
+  }
+
+  .grid-preview-label {
+    font-size: 9px;
+    letter-spacing: .13em;
+  }
+
+  #race_cards .a-CardView-items {
+    max-height: 49vh;
+  }
+}
+
+@media (max-width: 365px) {
+  .grid-table-heading,
+  #race_cards .a-CardView-headerBody {
+    grid-template-columns: 34px minmax(0, 1.35fr) minmax(0, 1fr);
+    column-gap: 7px;
+  }
+}
+
+.openf1-race .t-Body-contentInner {
+  box-sizing: border-box;
+  width: min(100%, 1500px);
+  margin-inline: auto;
+  padding: clamp(22px, 4vw, 54px) clamp(12px, 3vw, 52px) 60px;
+}
+
+.race-header {
+  position: relative;
+  padding-block-end: 18px;
+}
+
+.race-header::before {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 13px);
+  width: clamp(16px, 3vw, 54px);
+  height: 90%;
+  background: var(--grid-red);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  content: "";
+}
+
+.race-back {
+  display: inline-block;
+  margin-block-end: 24px;
+  color: var(--grid-red);
+  font-size: .875rem;
+  font-weight: 750;
+  text-underline-offset: .22em;
+}
+
+.race-back:focus-visible {
+  outline: 2px solid var(--grid-red);
+  outline-offset: 4px;
+}
+
+.race-header h1 {
+  margin: 15px 0 8px;
+  color: var(--grid-ink);
+  font-size: clamp(32px, 4.6vw, 64px);
+  font-weight: 850;
+  font-style: italic;
+  letter-spacing: -.055em;
+  line-height: 1.06;
+}
+
+.race-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0;
+  color: #634b45;
+  font-variant-numeric: tabular-nums;
+}
+
+.race-metadata > span:empty {
+  display: none;
+}
+
+.race-metadata > span:not(:first-child):not(:empty) {
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--grid-rule);
+}
+
+.race-empty {
+  padding: 18px;
+  border-inline-start: 3px solid var(--grid-red);
+  background: #fbf6f0;
+}
+
+.openf1-race :is(#race-kpis, #race-stats) {
+  margin-block-end: 25px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.openf1-race :is(.t-CardsRegion-title, .t-Region-title) {
+  color: var(--grid-ink);
+  font-size: clamp(18px, 2.2vw, 28px);
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: -.025em;
+}
+
+.openf1-race #race-kpis .a-CardView-items {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0;
+}
+
+.openf1-race #race-kpis .a-CardView-item {
+  min-width: 0;
+  margin: 0;
+}
+
+.openf1-race #race-kpis .a-CardView {
+  height: 100%;
+  border: 1px solid var(--grid-rule);
+  border-top: 3px solid var(--grid-red);
+  border-radius: 0;
+  background: #fbf6f0;
+  box-shadow: none;
+}
+
+.openf1-race #race-kpis .a-CardView-header {
+  padding: 15px;
+}
+
+.openf1-race #race-kpis .a-CardView-title {
+  color: var(--grid-ink);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.openf1-race #race-kpis .a-CardView-subTitle {
+  margin-block-start: 6px;
+  color: var(--grid-red);
+  font-size: clamp(19px, 2.55vw, 35px);
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+
+.openf1-race #race-stats .t-Region-header {
+  border: 0;
+  background: transparent;
+}
+
+.openf1-race #race-stats .t-Region-body {
+  overflow-x: auto;
+}
+
+.openf1-race #race-stats .t-Report-report {
+  width: 100%;
+  min-width: 555px;
+  border-collapse: collapse;
+  color: var(--grid-ink);
+  background: #fbf6f0;
+  font-variant-numeric: tabular-nums;
+}
+
+.openf1-race #race-stats .t-Report-colHead {
+  border: 0;
+  color: #fff8f4;
+  background: var(--grid-red);
+}
+
+.openf1-race #race-stats .t-Report-cell {
+  border: 0;
+  border-block-end: 1px solid var(--grid-rule);
+  color: var(--grid-ink);
+}
+
+.openf1-race #race-stats .t-Report-cell:first-child {
+  font-weight: 780;
+}
+
+@media (max-width: 740px) {
+  .openf1-race #race-kpis .a-CardView-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.race-podium {
+  margin-block: 8px 24px;
+  padding: clamp(14px, 2.4vw, 26px);
+  border: 1px solid var(--grid-rule);
+  border-block-start: 3px solid var(--grid-red);
+  background: #fbf6f0;
+}
+
+.race-podium h2 {
+  margin: 0;
+  color: var(--grid-ink);
+  font-size: clamp(21px, 2.3vw, 33px);
+  font-weight: 850;
+  font-style: italic;
+  letter-spacing: -.03em;
+}
+
+.podium-source {
+  margin: 3px 0 0;
+  color: #634b45;
+  font-size: .875rem;
+}
+
+.podium-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: clamp(5px, 1.5vw, 16px);
+  max-width: 850px;
+  margin: clamp(10px, 1.4vw, 20px) auto 0;
+  padding: 0;
+  list-style: none;
+}
+
+.podium-place {
+  display: grid;
+  min-width: 0;
+  grid-row: 1;
+}
+
+.podium-place--1 { grid-column: 2; }
+.podium-place--2 { grid-column: 1; }
+.podium-place--3 { grid-column: 3; }
+
+.podium-portrait {
+  position: relative;
+  display: grid;
+  height: clamp(90px, 12vw, 156px);
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at bottom, #e5c3bb, transparent 65%);
+}
+
+.podium-initials {
+  color: var(--grid-red);
+  font-size: clamp(18px, 3vw, 36px);
+  font-style: italic;
+  font-weight: 850;
+}
+
+.podium-portrait img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(ellipse at bottom, #e5c3bb, #fbf6f0 69%);
+  object-fit: contain;
+  object-position: bottom;
+}
+
+.podium-portrait img[hidden] {
+  display: none;
+}
+
+.podium-step {
+  min-height: 97px;
+  padding: 6px clamp(4px, 1.3vw, 14px) 10px;
+  border-block-start: 3px solid var(--grid-red);
+  color: var(--grid-ink);
+  background: #ebdcd1;
+  text-align: center;
+}
+
+.podium-place--1 .podium-step {
+  min-height: 120px;
+  color: #fff8f4;
+  background: var(--grid-red);
+}
+
+.podium-place--3 .podium-step {
+  border-block-start-color: #ab7561;
+}
+
+.podium-rank {
+  font-size: clamp(19px, 2.75vw, 40px);
+  font-weight: 900;
+  font-style: italic;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.12;
+}
+
+.podium-driver,
+.podium-team {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.podium-driver {
+  font-size: clamp(12px, 1.6vw, 19px);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.podium-team {
+  margin-block-start: 3px;
+  font-size: clamp(10px, 1.2vw, 13px);
+}
+
+.openf1-race #race-stats .t-Report-wrap {
+  display: block;
+  width: 100%;
+}
+
+.openf1-race .race-insights-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  margin-inline: 0;
+}
+
+.openf1-race .race-insights-grid > .col {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  padding: 0;
+}
+
+.openf1-race #race-stats .t-Region-body,
+.openf1-race #race-weather .t-Region-body {
+  padding-inline: 0;
+}
+
+.openf1-race #race-weather {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.openf1-race #race-weather .t-Region-header {
+  border: 0;
+  background: transparent;
+}
+
+.openf1-race .race-weather-summary {
+  margin: 0 0 12px;
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--grid-red);
+  color: #634b45;
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.openf1-race #race-weather :is(#race-weather-temperature, #race-weather-humidity, #race-weather-wind) {
+  min-width: 0;
+  margin-block-end: 10px;
+  border: 1px solid var(--grid-rule);
+  background: #fbf6f0;
+  box-shadow: none;
+}
+
+.openf1-race #race-weather :is(#race-weather-temperature, #race-weather-humidity, #race-weather-wind) > .t-Region-header .t-Region-title {
+  font-size: 1rem;
+}
+
+@media (min-width: 1030px) {
+  .openf1-race .race-insights-grid:has(.race-weather-col) {
+    grid-template-columns: minmax(0, 1.38fr) minmax(310px, 1fr);
+  }
+}

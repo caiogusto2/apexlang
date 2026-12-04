@@ -55,3 +55,13 @@ https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/manifest.j
 **Oracle APEX:** Exportação da versão 26.2.1, aplicação 117 (Release 1.0).
 
 **Link:** [Arquivos e instruções de restauração](investimentos/)
+
+# OpenF1 APEXLANG
+
+**Descrição:** Calendário de Fórmula 1 e estatísticas por corrida e piloto com dados OpenF1.
+
+**Autor:** Caio Oliveira
+
+**Oracle APEX:** Exportação da versão 26.2.1, aplicação 118 (Release 1.0).
+
+**Link:** [Arquivos e instruções de restauração](openf1/)

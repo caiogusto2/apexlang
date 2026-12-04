@@ -1,0 +1,372 @@
+page 1 (
+    name: Home
+    alias: HOME
+    title: OpenF1
+    appearance {
+        pageTemplate: @/minimal-no-navigation
+        templateOptions: #DEFAULT#
+        cssClasses: openf1-home
+    }
+    javaScript {
+        fileUrls: #APP_FILES#openf1-circuit.js?v=20261204-history-below
+    }
+    css {
+        inline:
+            ```css
+            #race-preview .grid-preview-race {
+              display: flex;
+            }
+            
+            #race-preview .grid-history {
+              max-inline-size: 72ch;
+              margin: 16px 0 0 29px;
+              padding-inline-start: 16px;
+              border-inline-start: 2px solid var(--grid-red);
+              color: #5f4540;
+            }
+            
+            #race-preview .grid-history h2 {
+              margin: 0 0 8px;
+              color: var(--grid-ink);
+              font-size: clamp(20px, 2.1vw, 30px);
+              font-weight: 850;
+              font-style: italic;
+              line-height: 1.15;
+            }
+            
+            #race-preview .grid-history-text {
+              margin: 0;
+              overflow-wrap: anywhere;
+              white-space: pre-line;
+              line-height: 1.5;
+            }
+            
+            @media (max-width: 750px) {
+              #race-preview .grid-history {
+                margin: 12px 0;
+                padding-inline-start: 12px;
+              }
+            }
+            ```
+    }
+    security {
+        authentication: public
+    }
+
+    region filtros (
+        name: Filtros
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes-no-grid
+            templateOptions: [
+                #DEFAULT#
+                margin-bottom-lg
+            ]
+        }
+        advanced {
+            htmlDomId: filtros
+        }
+    )
+
+    region informações (
+        name: + Informações
+        type: staticContent
+        source {
+            htmlCode: esse projeto foi criado utilizando dados da https://openf1.org/; colocar imagem de como eles foram processados e armazenados
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/collapsible
+            templateOptions: [
+                #DEFAULT#
+                is-collapsed
+                t-Region--noUI
+                t-Region--scrollBody
+            ]
+        }
+        config {
+            buildOption: @commented-out
+        }
+    )
+
+    region race-preview (
+        name: Circuito selecionado
+        type: staticContent
+        source {
+            htmlCode:
+                ```html
+                <section class="grid-preview" aria-labelledby="openf1-selected">
+                  <div class="grid-preview-art" aria-hidden="true">
+                    <canvas data-grid-webgl hidden></canvas>
+                    <canvas data-grid-flat hidden></canvas>
+                  </div>
+                  <div class="grid-preview-copy">
+                    <p class="grid-preview-label">Circuito selecionado</p>
+                    <h2 id="openf1-selected" aria-live="polite">Selecione uma corrida</h2>
+                    <p class="grid-preview-race"><span class="openf1-country-flag" role="img"></span><span class="grid-preview-race-name"></span></p>
+                    <a class="grid-preview-link" hidden>Ver circuito <span aria-hidden="true">↗</span></a>
+                    <p class="grid-preview-status" role="status"></p>
+                  </div>
+                </section>
+                <section class="grid-history" aria-labelledby="openf1-history-title" hidden>
+                  <h2 id="openf1-history-title">História e curiosidades</h2>
+                  <p class="grid-history-text"></p>
+                </section>
+                ```
+        }
+        layout {
+            sequence: 50
+            slot: body
+            startNewRow: false
+            columnSpan: 7
+            columnCssClasses: grid-track-column
+        }
+        appearance {
+            template: @/blank-with-attributes-no-grid
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            htmlDomId: race-preview
+        }
+    )
+
+    region race_cards (
+        name: Calendario Corridas
+        type: cards
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                SELECT
+                  e."meeting_key",
+                  e."circuit_key",
+                  e."circuit_key" AS CIRCUIT_ID,
+                  ROW_NUMBER() OVER (ORDER BY e."date_start", e."meeting_key") AS ETAPA,
+                  e."meeting_official_name",
+                  e."circuit_short_name" AS NOME_CIRCUITO,
+                  e."country_name" AS COUNTRY_NAME,
+                  TO_CHAR(e."date_start", 'DD/MM/YYYY HH24:MI') AS "data",
+                  e."gmt_offset",
+                  e."meeting_name" AS nome,
+                  b.icone_class
+                FROM encontros e, bandeiras b
+                WHERE e."country_name" = b."country_name"
+                  AND e."year" = :P1_RADIO
+                  AND e."date_start" <= CURRENT_DATE
+                ORDER BY e."date_start" DESC;
+                ```
+        }
+        layout {
+            sequence: 40
+            slot: body
+            rowCssClasses: grid-lineup-row
+            columnSpan: 5
+            columnCssClasses: grid-race-column
+        }
+        appearance {
+            template: @/cards-container
+            templateOptions: [
+                #DEFAULT#
+                t-CardsRegion--hideHeader js-addHiddenHeadingRoleDesc
+                t-CardsRegion--styleB
+            ]
+        }
+        advanced {
+            htmlDomId: race_cards
+        }
+        componentAppearance {
+            gridColumns: 3
+        }
+        title {
+            advancedFormatting: true
+            htmlExpression: <span class="race-round">&ETAPA!HTML.</span><span class="race-name" data-flag="&ICONE_CLASS!ATTR." data-country="&COUNTRY_NAME!ATTR.">&NOME!HTML.</span><span class="race-circuit" data-circuit-id="&CIRCUIT_ID!ATTR.">&NOME_CIRCUITO!HTML.</span>
+        }
+        subtitle {
+            column: "data"
+        }
+
+        action action (
+            type: fullCard
+            layout {
+                sequence: 10
+            }
+            behavior {
+                target: {
+                    page: 5
+                    items: {
+                        P5_MEETING_ID: &"meeting_key".
+                    }
+                    clearCache: 5
+                    action: clearRegions
+                }
+            }
+        )
+
+    )
+
+    region race_hero (
+        name: Calendário de corridas
+        type: staticContent
+        source {
+            htmlCode: <div class="grid-brand"><span class="grid-wordmark">Open<span>F1</span></span><span class="grid-brand-label">Grid de Largada</span></div>
+        }
+        layout {
+            sequence: 10
+            slot: breadcrumbBar
+        }
+        appearance {
+            template: @/hero
+            templateOptions: [
+                #DEFAULT#
+                t-HeroRegion--featured
+            ]
+        }
+        advanced {
+            htmlDomId: race_hero
+        }
+    )
+
+    pageItem P1_RADIO (
+        type: radioGroup
+        label {
+            label: Temporada
+            alignment: left
+        }
+        settings {
+            noOfCols: 4
+            pageActionOnSelection: submitPage
+        }
+        lov {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                SELECT DISTINCT
+                    "year" AS request,
+                    "year" AS display
+                FROM ENCONTROS
+                where "date_end" < current_date
+                ORDER BY 1 DESC;
+                
+                
+                ```
+            displayExtraValues: false
+            displayNullValue: false
+        }
+        layout {
+            sequence: 30
+            region: @filtros
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--xlarge
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+        }
+        validation {
+            valueRequired: true
+        }
+        default {
+            type: sqlQuerySingleValue
+            sqlQuerySingleValue:
+                ```sql
+                select max ("year") request, max("year") display from ENCONTROS 
+                WHERE "year" < 2027
+                order by 1 desc;
+                ```
+        }
+    )
+
+    button logoff (
+        buttonName: Logoff
+        label: Sair
+        layout {
+            sequence: 10
+            region: @race_hero
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            templateOptions: [
+                #DEFAULT#
+                t-Button--iconLeft
+            ]
+            cssClasses: [
+                float
+                my-float
+            ]
+            icon: fa-sign-out
+        }
+        behavior {
+            action: redirectUrl
+            targetUrl: &LOGOUT_URL.
+            warnOnUnsavedChanges: doNotCheck
+        }
+        config {
+            buildOption: @commented-out
+        }
+    )
+
+    process circuit-geometry (
+        name: CIRCUIT_GEOMETRY
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                declare
+                    l_circuit number;
+                    l_geometry clob;
+                    l_history clob;
+                begin
+                    if regexp_like(apex_application.g_x01, '^[0-9]{1,10}$') then
+                        l_circuit := to_number(apex_application.g_x01);
+                        begin
+                            select case when a."GEOPOLYGON" is not null
+                                        then sdo_util.to_geojson(a."GEOPOLYGON") end,
+                                   a.historia_curiosidades
+                              into l_geometry, l_history
+                              from autodromos a
+                             where a."CIRCUIT_KEY" = l_circuit
+                               and exists (
+                                   select 1
+                                     from encontros e
+                                     join bandeiras b on b."country_name" = e."country_name"
+                                    where e."circuit_key" = a."CIRCUIT_KEY"
+                                      and e."year" = :P1_RADIO
+                                      and e."date_start" <= current_date
+                               )
+                             fetch first 1 row only;
+                        exception
+                            when no_data_found then null;
+                        end;
+                    end if;
+                
+                    apex_json.open_object;
+                    apex_json.write('geometry', l_geometry, true);
+                    apex_json.write('history', l_history, true);
+                    apex_json.close_object;
+                end;
+                ```
+        }
+        execution {
+            sequence: 10
+            point: ajaxCallback
+        }
+        advanced {
+            executionMappingIdentifier: 9649505208907006
+        }
+    )
+
+)
+

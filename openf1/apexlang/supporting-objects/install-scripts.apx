@@ -1,0 +1,64 @@
+installScript dbinstall (
+    execution {
+        sequence: 10
+    }
+    script {
+        contentFile: dbinstall.sql
+    }
+
+    databaseObject (
+        owner: #OWNER#
+        type: table
+        name: AUTODROMOS
+    )
+
+    databaseObject (
+        owner: #OWNER#
+        type: table
+        name: BANDEIRAS
+    )
+
+    databaseObject (
+        owner: #OWNER#
+        type: table
+        name: CLIMA_ENCONTROS
+    )
+
+    databaseObject (
+        owner: #OWNER#
+        type: table
+        name: ENCONTROS
+    )
+
+    databaseObject (
+        owner: #OWNER#
+        type: table
+        name: PILOTOS
+    )
+
+    databaseObject (
+        owner: #OWNER#
+        type: table
+        name: POSICAO_ENCONTROS
+    )
+
+    databaseObject (
+        owner: #OWNER#
+        type: table
+        name: SESSOES
+    )
+
+    databaseObject (
+        owner: #OWNER#
+        type: table
+        name: VOLTA_ENCONTROS
+    )
+
+    databaseObject (
+        owner: #OWNER#
+        type: view
+        name: VOLTA_MAIS_RAPIDA
+    )
+
+)
+

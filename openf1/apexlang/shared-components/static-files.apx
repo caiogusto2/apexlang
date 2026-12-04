@@ -1,0 +1,54 @@
+file "icons/app-icon-144-rounded.png" (
+    mimeType: image/png
+    charSet: utf-8
+)
+
+file "icons/app-icon-192.png" (
+    mimeType: image/png
+    charSet: utf-8
+)
+
+file "icons/app-icon-256-rounded.png" (
+    mimeType: image/png
+    charSet: utf-8
+)
+
+file "icons/app-icon-32.png" (
+    mimeType: image/png
+    charSet: utf-8
+)
+
+file "icons/app-icon-512.png" (
+    mimeType: image/png
+    charSet: utf-8
+)
+
+file openf1-circuit.js (
+    mimeType: text/javascript
+    charSet: utf-8
+)
+
+file openf1-circuit.webp (
+    mimeType: image/webp
+)
+
+file openf1-theme.css (
+    mimeType: text/css
+    charSet: utf-8
+)
+
+file "three/LICENSE.txt" (
+    mimeType: text/plain
+    charSet: utf-8
+)
+
+file "three/three.core.min.js" (
+    mimeType: text/javascript
+    charSet: utf-8
+)
+
+file "three/three.module.min.js" (
+    mimeType: text/javascript
+    charSet: utf-8
+)
+
