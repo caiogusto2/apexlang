@@ -1,0 +1,11 @@
+authorization acesso-finops (
+    name: Acesso FinOps
+    type: plSqlFunctionBody
+    settings {
+        plsqlFunctionBody: return upper(:APP_USER) = 'FINOPS';
+    }
+    error {
+        errorMessage: A aplicação está restrita à conta APEX FINOPS.
+    }
+)
+

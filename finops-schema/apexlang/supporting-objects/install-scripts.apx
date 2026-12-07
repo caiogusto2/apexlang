@@ -1,0 +1,9 @@
+installScript modelo (
+    execution {
+        sequence: 10
+    }
+    script {
+        contentFile: modelo.sql
+    }
+)
+

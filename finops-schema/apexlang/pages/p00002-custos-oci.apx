@@ -1,0 +1,480 @@
+page 2 (
+    name: Custos OCI
+    alias: CUSTOS-OCI
+    title: Custos OCI
+    appearance {
+        pageTemplate: @/standard
+        templateOptions: #DEFAULT#
+        cssClasses: finops-app
+    }
+    security {
+        authorizationScheme: @acesso-finops
+    }
+
+    region abertura (
+        name: Custos OCI
+        type: staticContent
+        source {
+            htmlCode:
+                ```html
+                <section class="finops-hero" aria-labelledby="finops-page-title">
+                    <h1 id="finops-page-title">Custos OCI</h1>
+                    <p>Registre os valores da instância para calcular o rateio mensal.</p>
+                </section>
+                ```
+        }
+        layout {
+            sequence: 1
+            slot: body
+        }
+    )
+
+    region entrada (
+        name: Valores faturados da instância
+        type: staticContent
+        source {
+            htmlCode: <p>Use os totais mensais e a moeda do relatório de custos da OCI. Registre backup e cobranças compartilhadas em Outros.</p>
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: #DEFAULT#
+            cssClasses: [
+                finops-panel
+                finops-form
+            ]
+        }
+    )
+
+    region faturas (
+        name: Faturas registradas
+        type: interactiveReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select to_char(mes, 'YYYY-MM') competencia, moeda, computacao, armazenamento, outros,
+                       computacao + armazenamento + outros total,
+                       to_char(sys_extract_utc(atualizado_em), 'YYYY-MM-DD HH24:MI') atualizado_utc
+                  from finops_fatura
+                ```
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/interactive-report
+            templateOptions: #DEFAULT#
+            cssClasses: [
+                finops-panel
+                finops-report
+            ]
+        }
+        messages {
+            whenNoDataFound: Nenhuma fatura registrada.
+        }
+        actionsMenu {
+            subscription: false
+        }
+        advanced {
+            savedReportMappingIdentifier: 10200
+        }
+
+        column ARMAZENAMENTO (
+            type: plainText
+            heading {
+                heading: Armazenamento
+            }
+            layout {
+                sequence: 4
+            }
+            appearance {
+                formatMask: FM999G999G999G999G999G990D00
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: D
+            }
+        )
+
+        column ATUALIZADO_UTC (
+            type: plainText
+            heading {
+                heading: Atualizado em UTC
+            }
+            layout {
+                sequence: 7
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: G
+            }
+        )
+
+        column COMPETENCIA (
+            type: plainText
+            heading {
+                heading: Competência
+            }
+            layout {
+                sequence: 1
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: A
+            }
+        )
+
+        column COMPUTACAO (
+            type: plainText
+            heading {
+                heading: Computação
+            }
+            layout {
+                sequence: 3
+            }
+            appearance {
+                formatMask: FM999G999G999G999G999G990D00
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: C
+            }
+        )
+
+        column MOEDA (
+            type: plainText
+            heading {
+                heading: Moeda
+            }
+            layout {
+                sequence: 2
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: B
+            }
+        )
+
+        column OUTROS (
+            type: plainText
+            heading {
+                heading: Outros
+            }
+            layout {
+                sequence: 5
+            }
+            appearance {
+                formatMask: FM999G999G999G999G999G990D00
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: E
+            }
+        )
+
+        column TOTAL (
+            type: plainText
+            heading {
+                heading: Total
+            }
+            layout {
+                sequence: 6
+            }
+            appearance {
+                formatMask: FM999G999G999G999G999G990D00
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: F
+            }
+        )
+
+        page {
+            borderWidth: 0.5
+            borderColor: #666666
+        }
+
+        savedReport 10200 (
+            visibility: primaryDefault
+            view {
+                rowsPerPage: 25
+            }
+
+            displayColumn ARMAZENAMENTO (
+                sequence: 4
+            )
+
+            displayColumn ATUALIZADO_UTC (
+                sequence: 7
+            )
+
+            displayColumn COMPETENCIA (
+                sequence: 1
+            )
+
+            displayColumn COMPUTACAO (
+                sequence: 3
+            )
+
+            displayColumn MOEDA (
+                sequence: 2
+            )
+
+            displayColumn OUTROS (
+                sequence: 5
+            )
+
+            displayColumn TOTAL (
+                sequence: 6
+            )
+
+            sort (
+                column: COMPETENCIA
+                sort {
+                    direction: desc
+                    nulls: last
+                    sequence: 1
+                }
+            )
+
+        )
+
+    )
+
+    pageItem P2_ARMAZENAMENTO (
+        type: numberField
+        label {
+            label: Armazenamento
+        }
+        layout {
+            sequence: 40
+            region: @entrada
+            slot: regionBody
+            startNewRow: false
+            columnSpan: 4
+        }
+        appearance {
+            template: @/optional-floating
+        }
+    )
+
+    pageItem P2_COMPUTACAO (
+        type: numberField
+        label {
+            label: Computação
+        }
+        layout {
+            sequence: 30
+            region: @entrada
+            slot: regionBody
+            columnSpan: 4
+        }
+        appearance {
+            template: @/optional-floating
+        }
+    )
+
+    pageItem P2_MES (
+        type: textField
+        label {
+            label: Mês · AAAA-MM
+        }
+        layout {
+            sequence: 10
+            region: @entrada
+            slot: regionBody
+            columnSpan: 4
+        }
+        appearance {
+            template: @/optional-floating
+        }
+    )
+
+    pageItem P2_MOEDA (
+        type: textField
+        label {
+            label: Moeda · ISO 4217
+        }
+        layout {
+            sequence: 20
+            region: @entrada
+            slot: regionBody
+            startNewRow: false
+            columnSpan: 4
+        }
+        appearance {
+            template: @/optional-floating
+        }
+        help {
+            inlineHelpText: Exemplos BRL, USD.
+        }
+    )
+
+    pageItem P2_OUTROS (
+        type: numberField
+        label {
+            label: Outros custos
+        }
+        layout {
+            sequence: 50
+            region: @entrada
+            slot: regionBody
+            startNewRow: false
+            columnSpan: 4
+        }
+        appearance {
+            template: @/optional-floating
+        }
+    )
+
+    button carregar (
+        buttonName: CARREGAR
+        label: Carregar mês
+        layout {
+            sequence: 60
+            region: @entrada
+            slot: bottom
+        }
+        appearance {
+            buttonTemplate: @/text
+        }
+    )
+
+    button salvar (
+        buttonName: SALVAR
+        label: Salvar fatura
+        layout {
+            sequence: 70
+            region: @entrada
+            slot: bottom
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+    )
+
+    process carregar-valores (
+        name: Carregar valores
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                declare
+                    l_mes date := to_date(:P2_MES || '-01' default null on conversion error, 'FXYYYY-MM-DD');
+                begin
+                    if l_mes is null then
+                        raise_application_error(-20001, 'Informe o mês no formato AAAA-MM.');
+                    end if;
+                    select max(moeda), max(computacao), max(armazenamento), max(outros)
+                      into :P2_MOEDA, :P2_COMPUTACAO, :P2_ARMAZENAMENTO, :P2_OUTROS
+                      from finops_fatura where mes = l_mes;
+                end;
+                ```
+        }
+        execution {
+            sequence: 10
+        }
+        advanced {
+            executionMappingIdentifier: 20011
+        }
+        serverSideCondition {
+            whenButtonPressed: @carregar
+        }
+    )
+
+    process iniciar (
+        name: Iniciar mês
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                if :P2_MES is null then
+                            :P2_MES := to_char(sys_extract_utc(systimestamp), 'YYYY-MM');
+                        end if;
+                ```
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 20010
+        }
+    )
+
+    process salvar-valores (
+        name: Salvar valores
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                declare
+                    l_mes date := to_date(:P2_MES || '-01' default null on conversion error, 'FXYYYY-MM-DD');
+                    l_moeda varchar2(4000) := upper(trim(:P2_MOEDA));
+                    l_cpu number := to_number(:P2_COMPUTACAO default null on conversion error);
+                    l_armazenamento number := to_number(:P2_ARMAZENAMENTO default null on conversion error);
+                    l_outros number := case when :P2_OUTROS is null then 0
+                                            else to_number(:P2_OUTROS default null on conversion error) end;
+                begin
+                    if l_mes is null or l_mes > trunc(cast(sys_extract_utc(systimestamp) as date), 'MM') then
+                        raise_application_error(-20001, 'Informe um mês válido até a competência atual (AAAA-MM).');
+                    end if;
+                    if l_moeda is null or not regexp_like(l_moeda, '^[A-Z]{3}$', 'c') then
+                        raise_application_error(-20002, 'Informe o código de três letras da moeda do relatório OCI.');
+                    end if;
+                    if l_cpu is null or l_armazenamento is null or l_outros is null
+                       or least(l_cpu, l_armazenamento, l_outros) < 0
+                       or greatest(l_cpu, l_armazenamento, l_outros) >= power(10,16)
+                       or l_cpu <> round(l_cpu, 2) or l_armazenamento <> round(l_armazenamento, 2)
+                       or l_outros <> round(l_outros, 2) then
+                        raise_application_error(-20003, 'Informe os valores de computação e armazenamento com até duas casas decimais. Use zero quando a rubrica não tiver cobrança.');
+                    end if;
+                    update finops_fatura
+                       set moeda = l_moeda, computacao = l_cpu, armazenamento = l_armazenamento,
+                           outros = l_outros, atualizado_em = systimestamp, atualizado_por = :APP_USER
+                     where mes = l_mes;
+                    if sql%rowcount = 0 then
+                        insert into finops_fatura (mes, moeda, computacao, armazenamento, outros, atualizado_por)
+                        values (l_mes, l_moeda, l_cpu, l_armazenamento, l_outros, :APP_USER);
+                    end if;
+                    apex_application.g_print_success_message := 'Fatura gravada para ' || to_char(l_mes, 'YYYY-MM') || '.';
+                exception
+                    when dup_val_on_index then
+                        raise_application_error(-20004, 'Esta competência foi criada em outra sessão. Carregue o mês e confira os valores.');
+                end;
+                ```
+        }
+        execution {
+            sequence: 20
+        }
+        advanced {
+            executionMappingIdentifier: 20012
+        }
+        serverSideCondition {
+            whenButtonPressed: @salvar
+        }
+    )
+
+)
+

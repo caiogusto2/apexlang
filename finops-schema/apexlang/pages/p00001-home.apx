@@ -1,0 +1,513 @@
+page 1 (
+    name: FinOps por Schema
+    alias: HOME
+    title: FinOps por Schema
+    appearance {
+        pageTemplate: @/standard
+        templateOptions: #DEFAULT#
+        cssClasses: finops-app
+    }
+    security {
+        authorizationScheme: @acesso-finops
+    }
+
+    region abertura (
+        name: Rateio por schema
+        type: staticContent
+        source {
+            htmlCode:
+                ```html
+                <section class="finops-hero" aria-labelledby="finops-page-title">
+                    <h1 id="finops-page-title">Rateio por schema</h1>
+                    <p>Acompanhe o custo de computação e armazenamento por competência.</p>
+                </section>
+                ```
+        }
+        layout {
+            sequence: 1
+            slot: body
+        }
+    )
+
+    region indicadores (
+        name: Cobertura e custos
+        type: dynamicContent
+        source {
+            plsqlFunctionBody:
+                ```plsql
+                declare
+                    l_mes date := to_date(:P1_MES || '-01' default null on conversion error, 'FXYYYY-MM-DD');
+                    l_dias number;
+                    l_cpu_dias number;
+                    l_local number;
+                    l_total number;
+                    l_moeda varchar2(3);
+                    l_saldo number;
+                    l_cobertura varchar2(4000);
+                
+                    function numero(p_valor number) return varchar2 is
+                    begin
+                        return to_char(p_valor, 'FM999G999G999G999G999G990D00');
+                    end;
+                
+                    function cartao(p_tom varchar2, p_icone varchar2, p_rotulo varchar2,
+                                    p_valor varchar2, p_contexto varchar2) return varchar2 is
+                    begin
+                        return '<div class="finops-card" data-tone="' || apex_escape.html_attribute(p_tom) ||
+                               '"><span class="finops-card-label"><span class="fa ' || apex_escape.html_attribute(p_icone) ||
+                               '" aria-hidden="true"></span>' || apex_escape.html(p_rotulo) ||
+                               '</span><strong>' || apex_escape.html(p_valor) ||
+                               '</strong><small>' || apex_escape.html(p_contexto) || '</small></div>';
+                    end;
+                begin
+                    if l_mes is null then
+                        return to_clob('<p>Informe a competência no formato AAAA-MM.</p>');
+                    end if;
+                
+                    select count(distinct case when escopo = 'BANCO' then dia end),
+                           max(case when escopo = 'LOCAL' then bytes_alocados end)
+                               keep (dense_rank last order by case when escopo = 'LOCAL' then dia end nulls first)
+                      into l_dias, l_local
+                      from finops_armazenamento_app
+                     where dia >= l_mes and dia < add_months(l_mes, 1);
+                
+                    select count(distinct trunc(inicio_utc))
+                      into l_cpu_dias
+                      from finops_cpu
+                     where inicio_utc >= l_mes
+                       and fim_utc <= add_months(l_mes, 1);
+                
+                    select max(moeda), max(computacao + armazenamento + outros)
+                      into l_moeda, l_total from finops_fatura where mes = l_mes;
+                
+                    select nvl(sum(custo_armazenamento + custo_computacao + custo_outros), 0)
+                      into l_saldo from finops_rateio where mes = l_mes and categoria = 'SALDO';
+                
+                    l_cobertura := case when l_dias = 0 then
+                        'Sem leitura de armazenamento da instância para a competência. ' ||
+                        case when l_local is not null then
+                            'Última leitura local de FINOPS no mês: ' || numero(l_local / power(1024, 3)) || ' GiB. '
+                        end
+                        else 'O armazenamento usa a média dos dias coletados e exclui os dados de exemplo da Oracle. '
+                        end ||
+                        case when l_cpu_dias = 0 then 'O mês ainda não tem CPU atribuível via AWR.'
+                             else 'A CPU considera os SQLs capturados pelo AWR e o schema de parsing.' end;
+                
+                    return to_clob('<div class="finops-cards">') ||
+                        cartao('invoice', 'fa-money', 'Fatura OCI', case when l_moeda is null then 'Pendente' else l_moeda || ' ' || numero(l_total) end ,
+                            case when l_moeda is null then 'Informe os valores em Custos OCI' else 'Total informado para a instância' end) ||
+                        cartao('balance', 'fa-pie-chart', 'Saldo não atribuído', case when l_moeda is null then '—' else l_moeda || ' ' || numero(l_saldo) end,
+                            'Outros custos e rubricas sem base de rateio') ||
+                        cartao('storage', 'fa-database', 'Armazenamento', l_dias || case when l_dias = 1 then ' dia' else ' dias' end,
+                            'Com leitura de segmentos da instância') ||
+                        cartao('cpu', 'fa-tachometer', 'CPU observada', l_cpu_dias || case when l_cpu_dias = 1 then ' dia' else ' dias' end,
+                            'Com SQL registrado no AWR') ||
+                        '</div><p class="finops-coverage">' || apex_escape.html(l_cobertura) || '</p>';
+                end;
+                ```
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes-no-grid
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            htmlDomId: finops-indicadores
+        }
+    )
+
+    region metodo (
+        name: Critérios de rateio
+        type: staticContent
+        source {
+            htmlCode: <p>Computação é distribuída pela participação na CPU observada dos SQLs capturados no AWR. Armazenamento é distribuído pela participação no espaço alocado aos segmentos elegíveis nos dias coletados. Os dados de exemplo de SH e SSB ficam fora da base de armazenamento. A linha Oracle / compartilhado reúne schemas mantidos pela Oracle e atividades sem schema de aplicação identificado. Outros custos e rubricas sem medição ficam em Custo não atribuído. Meses com coleta parcial geram estimativas baseadas nas amostras disponíveis.</p>
+        }
+        layout {
+            sequence: 40
+            slot: body
+        }
+        appearance {
+            template: @/collapsible
+            templateOptions: #DEFAULT#
+            cssClasses: [
+                finops-panel
+                finops-method
+            ]
+        }
+    )
+
+    region periodo (
+        name: Competência em UTC
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: #DEFAULT#
+            cssClasses: [
+                finops-panel
+                finops-filter
+            ]
+        }
+    )
+
+    region rateio (
+        name: Rateio por schema
+        type: interactiveReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select schema_name destino, gib_medio, cpu_horas, pct_armazenamento, pct_cpu,
+                       moeda, custo_armazenamento, custo_computacao, custo_outros,
+                       custo_armazenamento + custo_computacao + custo_outros custo_total
+                  from finops_rateio
+                 where mes = to_date(:P1_MES || '-01' default null on conversion error, 'FXYYYY-MM-DD')
+                ```
+            pageItemsToSubmit: P1_MES
+        }
+        layout {
+            sequence: 30
+            slot: body
+        }
+        appearance {
+            template: @/interactive-report
+            templateOptions: #DEFAULT#
+            cssClasses: [
+                finops-panel
+                finops-report
+            ]
+        }
+        messages {
+            whenNoDataFound: A competência ainda não tem métricas da instância nem valores de fatura.
+        }
+        actionsMenu {
+            subscription: false
+        }
+        advanced {
+            savedReportMappingIdentifier: 10100
+        }
+
+        column CPU_HORAS (
+            type: plainText
+            heading {
+                heading: CPU observada (h)
+            }
+            layout {
+                sequence: 3
+            }
+            appearance {
+                formatMask: FM999G999G999G999G999G990D00
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: C
+            }
+        )
+
+        column CUSTO_ARMAZENAMENTO (
+            type: plainText
+            heading {
+                heading: Armazenamento
+            }
+            layout {
+                sequence: 7
+            }
+            appearance {
+                formatMask: FM999G999G999G999G999G990D00
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: G
+            }
+        )
+
+        column CUSTO_COMPUTACAO (
+            type: plainText
+            heading {
+                heading: Computação
+            }
+            layout {
+                sequence: 8
+            }
+            appearance {
+                formatMask: FM999G999G999G999G999G990D00
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: H
+            }
+        )
+
+        column CUSTO_OUTROS (
+            type: plainText
+            heading {
+                heading: Outros
+            }
+            layout {
+                sequence: 9
+            }
+            appearance {
+                formatMask: FM999G999G999G999G999G990D00
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: I
+            }
+        )
+
+        column CUSTO_TOTAL (
+            type: plainText
+            heading {
+                heading: Total
+            }
+            layout {
+                sequence: 10
+            }
+            appearance {
+                formatMask: FM999G999G999G999G999G990D00
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: J
+            }
+        )
+
+        column DESTINO (
+            type: plainText
+            heading {
+                heading: Schema ou centro de custo
+            }
+            layout {
+                sequence: 1
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: A
+            }
+        )
+
+        column GIB_MEDIO (
+            type: plainText
+            heading {
+                heading: GiB médios
+            }
+            layout {
+                sequence: 2
+            }
+            appearance {
+                formatMask: FM999G999G999G999G999G990D00
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: B
+            }
+        )
+
+        column MOEDA (
+            type: plainText
+            heading {
+                heading: Moeda
+            }
+            layout {
+                sequence: 6
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: F
+            }
+        )
+
+        column PCT_ARMAZENAMENTO (
+            type: plainText
+            heading {
+                heading: % armazenamento
+            }
+            layout {
+                sequence: 4
+            }
+            appearance {
+                formatMask: FM999G999G999G999G999G990D00
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: D
+            }
+        )
+
+        column PCT_CPU (
+            type: plainText
+            heading {
+                heading: % CPU observada
+            }
+            layout {
+                sequence: 5
+            }
+            appearance {
+                formatMask: FM999G999G999G999G999G990D00
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: E
+            }
+        )
+
+        page {
+            borderWidth: 0.5
+            borderColor: #666666
+        }
+
+        savedReport 10100 (
+            visibility: primaryDefault
+            view {
+                rowsPerPage: 25
+            }
+
+            displayColumn CPU_HORAS (
+                sequence: 3
+            )
+
+            displayColumn CUSTO_ARMAZENAMENTO (
+                sequence: 7
+            )
+
+            displayColumn CUSTO_COMPUTACAO (
+                sequence: 8
+            )
+
+            displayColumn CUSTO_OUTROS (
+                sequence: 9
+            )
+
+            displayColumn CUSTO_TOTAL (
+                sequence: 10
+            )
+
+            displayColumn DESTINO (
+                sequence: 1
+            )
+
+            displayColumn GIB_MEDIO (
+                sequence: 2
+            )
+
+            displayColumn MOEDA (
+                sequence: 6
+            )
+
+            displayColumn PCT_ARMAZENAMENTO (
+                sequence: 4
+            )
+
+            displayColumn PCT_CPU (
+                sequence: 5
+            )
+
+            sort (
+                column: CUSTO_TOTAL
+                sort {
+                    direction: desc
+                    nulls: last
+                    sequence: 1
+                }
+            )
+
+            sort (
+                column: GIB_MEDIO
+                sort {
+                    direction: desc
+                    nulls: last
+                    sequence: 2
+                }
+            )
+
+            sort (
+                column: CPU_HORAS
+                sort {
+                    direction: desc
+                    nulls: last
+                    sequence: 3
+                }
+            )
+
+        )
+
+    )
+
+    pageItem P1_MES (
+        type: textField
+        label {
+            label: Mês · AAAA-MM
+        }
+        layout {
+            sequence: 10
+            region: @periodo
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-floating
+        }
+    )
+
+    button consultar (
+        buttonName: CONSULTAR
+        label: Consultar
+        layout {
+            sequence: 20
+            region: @periodo
+            slot: bottom
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+    )
+
+    process mes-padrao (
+        name: Iniciar competência
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                if :P1_MES is null then
+                            :P1_MES := to_char(sys_extract_utc(systimestamp), 'YYYY-MM');
+                        end if;
+                ```
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 10010
+        }
+    )
+
+)
+

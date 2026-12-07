@@ -1,0 +1,340 @@
+page 3 (
+    name: Coletas · últimos 90 dias
+    alias: COLETAS
+    title: Coletas · últimos 90 dias
+    appearance {
+        pageTemplate: @/standard
+        templateOptions: #DEFAULT#
+        cssClasses: finops-app
+    }
+    security {
+        authorizationScheme: @acesso-finops
+    }
+
+    region abertura (
+        name: Histórico de coletas
+        type: staticContent
+        source {
+            htmlCode:
+                ```html
+                <section class="finops-hero" aria-labelledby="finops-page-title">
+                    <h1 id="finops-page-title">Histórico de coletas</h1>
+                    <p>Leituras de armazenamento e CPU observada dos últimos 90 dias, em UTC.</p>
+                </section>
+                ```
+        }
+        layout {
+            sequence: 1
+            slot: body
+        }
+    )
+
+    region cpu (
+        name: CPU por dia de início do snapshot AWR
+        type: interactiveReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select to_char(trunc(inicio_utc), 'YYYY-MM-DD') dia_utc, schema_name,
+                       sum(cpu_us) / 3600000000 cpu_horas
+                  from finops_cpu
+                 where inicio_utc >= trunc(cast(sys_extract_utc(systimestamp) as date)) - 90
+                 group by trunc(inicio_utc), schema_name
+                ```
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/interactive-report
+            templateOptions: #DEFAULT#
+            cssClasses: [
+                finops-panel
+                finops-report
+            ]
+        }
+        messages {
+            whenNoDataFound: Nenhuma amostra de CPU AWR disponível.
+        }
+        actionsMenu {
+            subscription: false
+        }
+        advanced {
+            savedReportMappingIdentifier: 10301
+        }
+
+        column CPU_HORAS (
+            type: plainText
+            heading {
+                heading: CPU observada (h)
+            }
+            layout {
+                sequence: 3
+            }
+            appearance {
+                formatMask: FM999G999G999G999G999G990D00
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: C
+            }
+        )
+
+        column DIA_UTC (
+            type: plainText
+            heading {
+                heading: Data UTC
+            }
+            layout {
+                sequence: 1
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: A
+            }
+        )
+
+        column SCHEMA_NAME (
+            type: plainText
+            heading {
+                heading: Schema de parsing
+            }
+            layout {
+                sequence: 2
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: B
+            }
+        )
+
+        page {
+            borderWidth: 0.5
+            borderColor: #666666
+        }
+
+        savedReport 10301 (
+            visibility: primaryDefault
+            view {
+                rowsPerPage: 25
+            }
+
+            displayColumn CPU_HORAS (
+                sequence: 3
+            )
+
+            displayColumn DIA_UTC (
+                sequence: 1
+            )
+
+            displayColumn SCHEMA_NAME (
+                sequence: 2
+            )
+
+            sort (
+                column: DIA_UTC
+                sort {
+                    direction: desc
+                    nulls: last
+                    sequence: 1
+                }
+            )
+
+            sort (
+                column: CPU_HORAS
+                sort {
+                    direction: desc
+                    nulls: last
+                    sequence: 2
+                }
+            )
+
+        )
+
+    )
+
+    region historico (
+        name: Armazenamento diário
+        type: interactiveReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select to_char(dia, 'YYYY-MM-DD') dia_utc,
+                       case escopo when 'BANCO' then 'Instância' else 'Schema local' end origem,
+                       schema_name, bytes_alocados / power(1024, 3) gib_alocados,
+                       to_char(sys_extract_utc(coletado_em), 'YYYY-MM-DD HH24:MI') coletado_utc
+                  from finops_armazenamento_app
+                 where dia >= trunc(cast(sys_extract_utc(systimestamp) as date)) - 90
+                ```
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/interactive-report
+            templateOptions: #DEFAULT#
+            cssClasses: [
+                finops-panel
+                finops-report
+            ]
+        }
+        messages {
+            whenNoDataFound: Nenhuma leitura de armazenamento disponível.
+        }
+        actionsMenu {
+            subscription: false
+        }
+        advanced {
+            savedReportMappingIdentifier: 10300
+        }
+
+        column COLETADO_UTC (
+            type: plainText
+            heading {
+                heading: Coletado em UTC
+            }
+            layout {
+                sequence: 5
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: E
+            }
+        )
+
+        column DIA_UTC (
+            type: plainText
+            heading {
+                heading: Data UTC
+            }
+            layout {
+                sequence: 1
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: A
+            }
+        )
+
+        column GIB_ALOCADOS (
+            type: plainText
+            heading {
+                heading: GiB alocados
+            }
+            layout {
+                sequence: 4
+            }
+            appearance {
+                formatMask: FM999G999G999G999G999G990D00
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: D
+            }
+        )
+
+        column ORIGEM (
+            type: plainText
+            heading {
+                heading: Cobertura
+            }
+            layout {
+                sequence: 2
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: B
+            }
+        )
+
+        column SCHEMA_NAME (
+            type: plainText
+            heading {
+                heading: Schema
+            }
+            layout {
+                sequence: 3
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: C
+            }
+        )
+
+        page {
+            borderWidth: 0.5
+            borderColor: #666666
+        }
+
+        savedReport 10300 (
+            visibility: primaryDefault
+            view {
+                rowsPerPage: 25
+            }
+
+            displayColumn COLETADO_UTC (
+                sequence: 5
+            )
+
+            displayColumn DIA_UTC (
+                sequence: 1
+            )
+
+            displayColumn GIB_ALOCADOS (
+                sequence: 4
+            )
+
+            displayColumn ORIGEM (
+                sequence: 2
+            )
+
+            displayColumn SCHEMA_NAME (
+                sequence: 3
+            )
+
+            sort (
+                column: DIA_UTC
+                sort {
+                    direction: desc
+                    nulls: last
+                    sequence: 1
+                }
+            )
+
+            sort (
+                column: GIB_ALOCADOS
+                sort {
+                    direction: desc
+                    nulls: last
+                    sequence: 2
+                }
+            )
+
+        )
+
+    )
+
+)
+

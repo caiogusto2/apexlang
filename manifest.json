@@ -54,6 +54,17 @@
             "url": "https://github.com/caiogusto2/apexlang/tree/main/data-redaction-workbench",
             "source": "https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/data-redaction-workbench/data-redaction-workbench.sql",
             "zip": "https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/data-redaction-workbench/data-redaction-workbench.zip"
+        },
+        {
+            "internalName": "FinOps por Schema",
+            "name": "FinOps por Schema",
+            "description": "Rateio mensal de computação e armazenamento por schema no Oracle Autonomous AI Database.",
+            "author": "Caio Oliveira",
+            "version": "26.2.1",
+            "icon": "https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/finops-schema/finops-schema.png",
+            "url": "https://github.com/caiogusto2/apexlang/tree/main/finops-schema",
+            "source": "https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/finops-schema/finops-schema.sql",
+            "zip": "https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/finops-schema/finops-schema.zip"
         }
     ]
 }

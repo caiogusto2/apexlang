@@ -7,6 +7,8 @@ As demonstrações desse repositório foram todas feiras em autonomous database 
 Crie e configure um banco de dados autonomous no oracle cloud infrastructure (OCI) na **versão 23ai** (região de GRU por exemplo).
 
 ### 2. Criar Usuário `demo` e Conceder Permissões
+
+O **FinOps por Schema** usa um schema próprio. Para instalá-lo, siga o [guia do FinOps](finops-schema/#como-restaurar-a-aplicação).
 Conecte-se ao **SQL Developer Web** e execute os comandos abaixo:
 
 ```sql
@@ -93,3 +95,13 @@ https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/manifest.j
 **Oracle APEX:** Exportação da versão 26.2.1, aplicação 106 (Release 1.0).
 
 **Link:** [Arquivos e instruções de restauração](data-redaction-workbench/)
+
+# FinOps por Schema
+
+**Descrição:** Rateio mensal de computação e armazenamento por schema no Oracle Autonomous AI Database.
+
+**Autor:** Caio Oliveira
+
+**Oracle APEX:** Exportação da versão 26.2.1, aplicação 123 (Release 1.0).
+
+**Link:** [Arquivos e instruções de restauração](finops-schema/)
