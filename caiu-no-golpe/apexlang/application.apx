@@ -1,0 +1,70 @@
+app CAIUNOGOLPE122 (
+    name: Caiu no Golpe APEXLANG
+    logo {
+        type: text
+        text: Caiu no Golpe
+    }
+    navigation {
+        homeUrl: {
+            page: 1
+        }
+        loginUrl: {
+            page: LOGIN
+        }
+    }
+    navigationMenu {
+        listTemplate: @/side-navigation-menu
+        templateOptions: [
+            #DEFAULT#
+            js-defaultCollapsed
+            js-navCollapsed--hidden
+            t-TreeNav--styleA
+        ]
+        list: @navigation-menu
+    }
+    navigationBar {
+        list: @navigation-bar
+        listTemplate: @/navigation-bar
+        templateOptions: #DEFAULT#
+    }
+    userInterface {
+        currentTheme: @universal-theme
+        globalPage: 0
+        autoDismissSuccessMessages: true
+    }
+    appFormatMasks {
+        date: DD-MON-YYYY HH24:MI:SS
+        dateTime: DD-MON-YYYY HH24:MI:SS
+        timestamp: DD-MON-YYYY HH24:MI:SS
+        timestampTimeZone: DD-MON-YYYY HH24:MI:SS
+    }
+    css {
+        fileUrls: #APP_FILES#investigacao/tema-claro.css?v=1
+    }
+    authentication {
+        scheme: @oracle-apex-accounts
+        publicUser: APEX_PUBLIC_USER
+    }
+    security {
+        allowBotAccess: true
+    }
+    globalization {
+        primaryLanguage: pt-br
+        autoTimeZone: true
+    }
+    runtime {
+        allowFeedback: true
+        compatibilityMode: 24.2
+    }
+    advanced {
+        modernizeApp: true
+    }
+
+    substitution APP_NAME (
+        value {
+            staticValue: Caiu no Golpe
+        }
+    )
+
+)
+

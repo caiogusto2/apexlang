@@ -1,0 +1,230 @@
+page 1 (
+    name: Home
+    alias: HOME
+    title: Avaliação de usuários
+    appearance {
+        pageTemplate: @/minimal-no-navigation
+        templateOptions: #DEFAULT#
+        cssClasses: cng-home
+    }
+    javaScript {
+        fileUrls: #APP_FILES#home/home.js?v=6
+    }
+    css {
+        fileUrls: #APP_FILES#home/home.css?v=3
+    }
+    security {
+        authentication: public
+    }
+
+    region avaliacao-usuarios (
+        name: Avaliação de usuários
+        type: staticContent
+        source {
+            htmlCode:
+                ```html
+                <main class="shell">
+                <div class="app-header"><div class="brand"><div class="mark" aria-hidden="true">⌘</div>Caiu no Golpe</div><details class="home-pages"><summary>Avaliação de usuários</summary><div><a href="f?p=&APP_ID.:20:&APP_SESSION.">Cruzamento de bases</a></div></details></div>
+                <section class="hero" aria-label="Consulta por CPF">
+                <div class="intro"><h1>Avaliação de usuários</h1><p class="sub">Consulte um CPF e explore os vínculos financeiros e sociais no mesmo painel.</p></div>
+                <div class="surface search" role="group" aria-label="Busca"><div><label for="cpf">CPF para pesquisar</label><input id="cpf" placeholder="000.000.000-00" inputmode="numeric" autocomplete="off"></div><button class="primary" id="search" type="button">Pesquisar</button><div class="home-example"><label for="example">Exemplos</label><select class="quiet" id="example">
+                  <option value="">Selecione um exemplo</option>
+                  <option value="DEMO_ANA">Exemplo Ana</option>
+                  <option value="DEMO_BRUNO">Exemplo Bruno</option>
+                  <option value="DEMO_CLARA">Exemplo Clara</option>
+                  <option value="DEMO_DIEGO">Exemplo Diego</option>
+                </select></div></div>
+                <p class="search-status" id="search-status" role="status"></p>
+                </section>
+                <div class="deck">
+                <section class="surface graph-panel" aria-labelledby="graph-title">
+                <header class="panel-head"><div><h2 id="graph-title">Rede de conexões</h2><p id="graph-summary" aria-live="polite"></p></div>
+                <div class="segments" id="filters" hidden role="group" aria-label="Filtrar conexões">
+                <button data-layer="all" type="button" aria-pressed="true">Todas</button><button data-layer="finance" type="button" aria-pressed="false">Financeiro</button><button data-layer="social" type="button" aria-pressed="false">Social</button>
+                </div>
+                </header>
+                <div id="graph-grid" class="graph-grid" hidden></div>
+                <div class="empty" id="empty"><strong>Explore a rede por CPF</strong><span>Pesquise um CPF ou use o exemplo para carregar as conexões.</span></div>
+                <div class="legend" id="legend" hidden><span><i style="--type:#17665b"></i>Pessoa consultada</span><span><i style="--type:#216f8c"></i>Transferências</span><span><i style="--type:#7554a7"></i>Seguidores</span></div>
+                </section>
+                <aside class="side" id="side" hidden>
+                <section class="surface box summary"><h2>Resumo da consulta</h2><h3 id="person-name"></h3><span class="badge" id="person-cpf"></span><ul class="facts"><li>Fontes com resultado <strong id="sources-found"></strong></li><li>Transferências <strong id="fin-count"></strong></li><li>Vínculos sociais <strong id="social-count"></strong></li></ul></section>
+                <section class="surface box" aria-live="polite"><h2>Detalhes do nó</h2><h3 id="node-title"></h3><span class="badge" id="node-type"></span><p id="node-copy"></p></section>
+                </aside>
+                <section class="surface report" id="reports" hidden aria-labelledby="reports-title"><div class="report-top"><h2 id="reports-title">Evidências da consulta</h2>
+                <div class="segments" role="group" aria-label="Dados da consulta">
+                <button type="button" data-report="transfers" aria-pressed="true">Transações</button><button type="button" data-report="registration" aria-pressed="false">Cadastro</button><button type="button" data-report="posts" aria-pressed="false">Publicações</button>
+                </div></div>
+                <div class="table-wrap"><table><thead><tr id="headings"></tr></thead><tbody id="rows"></tbody></table></div></section>
+                </div>
+                </main>
+                ```
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    process home-graph-lookup (
+        name: HOME_GRAPH_LOOKUP
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                declare
+                    l_input varchar2(80);
+                    l_cpf number;
+                    l_example varchar2(20);
+                    l_fin_count number;
+                    l_social_count number;
+                    l_fin_rows number := 0;
+                    l_social_rows number := 0;
+                    l_bank bank_accounts%rowtype;
+                    l_social ogb_users%rowtype;
+                    l_limit constant pls_integer := 60;
+                    l_json clob;
+                    procedure compare_field(p_label varchar2,p_bank varchar2,p_social varchar2,p_hide boolean default false) is
+                    begin
+                        apex_json.open_array;
+                        apex_json.write(p_label);
+                        apex_json.write(case when p_hide and p_bank is not null then '•••'||substr(p_bank,-4) else nvl(p_bank,'—') end);
+                        apex_json.write(case when p_hide and p_social is not null then '•••'||substr(p_social,-4) else nvl(p_social,'—') end);
+                        apex_json.write(case when p_bank is null or p_social is null then 'Sem comparação' when p_bank=p_social then 'Coincide' else 'Diverge' end);
+                        apex_json.close_array;
+                    end;
+                begin
+                    l_example := case apex_application.g_x02
+                        when 'EXAMPLE' then '900.000.000-01'
+                        when 'DEMO_ANA' then '900.000.000-01'
+                        when 'DEMO_BRUNO' then '900.000.000-02'
+                        when 'DEMO_CLARA' then '900.000.000-03'
+                        when 'DEMO_DIEGO' then '900.000.000-04'
+                    end;
+                    l_input := coalesce(l_example,trim(substr(apex_application.g_x01,1,40)));
+                    if l_input is null or not regexp_like(l_input,'^[0-9.[:space:]-]+$') or
+                       not regexp_like(regexp_replace(l_input,'[^0-9]'),'^[0-9]{10,11}$') then
+                        sys.htp.p('{"ok":false,"message":"Informe um CPF com 11 dígitos ou use o exemplo."}');
+                        return;
+                    end if;
+                    l_cpf := to_number(regexp_replace(l_input,'[^0-9]'));
+                    select count(*) into l_fin_count from bank_accounts where cpf=l_cpf;
+                    select count(*) into l_social_count from ogb_users where cpf=l_cpf;
+                    if l_fin_count>0 then
+                        select * into l_bank from bank_accounts where cpf=l_cpf order by id fetch first 1 row only;
+                    end if;
+                    if l_social_count>0 then
+                        select * into l_social from ogb_users where cpf=l_cpf order by id fetch first 1 row only;
+                    end if;
+                    apex_json.initialize_clob_output;
+                    apex_json.open_object;
+                    apex_json.write('ok',true);
+                    apex_json.write('found',l_fin_count+l_social_count>0);
+                    apex_json.write('name',coalesce(l_bank.name,trim(l_social.first||' '||l_social.last),'CPF consultado'));
+                    apex_json.write('masked','CPF ···.···.···-'||substr(lpad(to_char(l_cpf),11,'0'),-2));
+                    apex_json.write('sourcesFound',case when l_fin_count>0 then 1 else 0 end+case when l_social_count>0 then 1 else 0 end);
+                    if l_example is not null then apex_json.write('example',l_example); end if;
+                    apex_json.open_array('edges');
+                    for e in (
+                        select g.*,t.txn_date,count(*) over() as total_rows
+                        from graph_table(bank_graph
+                            match (a is bank_accounts)-[t is bank_transfers]->(b is bank_accounts)
+                            columns(a.id as src_id,b.id as dst_id,a.cpf as src_cpf,b.cpf as dst_cpf,
+                                    a.name as src_name,b.name as dst_name,
+                                    t.amount as amount,edge_id(t) as edge_key)
+                        ) g
+                        left join bank_transfers t on t.txn_id=json_value(g.edge_key,'$.KEY_VALUE.TXN_ID' returning number)
+                        where g.src_cpf=l_cpf or g.dst_cpf=l_cpf
+                        order by t.txn_date desc nulls last, g.src_id, g.dst_id
+                        fetch first l_limit rows only
+                    ) loop
+                        l_fin_rows:=e.total_rows;
+                        apex_json.open_object;
+                        apex_json.write('type','finance');
+                        apex_json.write('from',case when e.src_cpf=l_cpf then 'a' else 'f'||e.src_id end);
+                        apex_json.write('to',case when e.dst_cpf=l_cpf then 'a' else 'f'||e.dst_id end);
+                        apex_json.write('fromName',nvl(e.src_name,'Conta '||e.src_id));
+                        apex_json.write('toName',nvl(e.dst_name,'Conta '||e.dst_id));
+                        apex_json.write('amount',e.amount,p_write_null=>true);
+                        apex_json.write('date',to_char(e.txn_date,'DD/MM/YYYY'),p_write_null=>true);
+                        apex_json.close_object;
+                    end loop;
+                    for e in (
+                        select g.*,count(*) over() as total_rows
+                        from graph_table(ogb_social_graph
+                            match (a is users)-[f is follows]->(b is users)
+                            columns(a.id as src_id,b.id as dst_id,a.cpf as src_cpf,b.cpf as dst_cpf,
+                                 a.first as src_first,a.last as src_last,b.first as dst_first,b.last as dst_last,f.id as follow_id)
+                        ) g
+                        where g.src_cpf=l_cpf or g.dst_cpf=l_cpf
+                        order by follow_id desc
+                        fetch first l_limit rows only
+                    ) loop
+                        l_social_rows:=e.total_rows;
+                        apex_json.open_object;
+                        apex_json.write('type','social');
+                        apex_json.write('from',case when e.src_cpf=l_cpf then 'a' else 's'||e.src_id end);
+                        apex_json.write('to',case when e.dst_cpf=l_cpf then 'a' else 's'||e.dst_id end);
+                        apex_json.write('fromName',nvl(trim(e.src_first||' '||e.src_last),'Perfil '||e.src_id));
+                        apex_json.write('toName',nvl(trim(e.dst_first||' '||e.dst_last),'Perfil '||e.dst_id));
+                        apex_json.close_object;
+                    end loop;
+                    apex_json.close_array;
+                    apex_json.write('finance',l_fin_rows);
+                    apex_json.write('social',l_social_rows);
+                    apex_json.open_array('registration');
+                    if l_fin_count+l_social_count>0 then
+                        compare_field('Nome',l_bank.name,trim(l_social.first||' '||l_social.last));
+                        compare_field('E-mail',l_bank.email,l_social.email,true);
+                        compare_field('Telefone',to_char(l_bank.telefone),to_char(l_social.telefone),true);
+                    end if;
+                    apex_json.close_array;
+                    apex_json.open_array('posts');
+                    for p in (
+                        select p.id,p.posted_date,
+                            (select count(*) from ogb_views v where v.post_id=p.id) as total_views,
+                            (select count(distinct c.comment_id) from ogb_commented_on c where c.post_id=p.id) as total_comments,
+                            (select count(*) from ogb_likes k where k.post_id=p.id) as total_likes
+                        from ogb_posts p
+                        where exists (select 1 from ogb_creates c join ogb_users u on u.id=c.poster_id
+                            where c.post_id=p.id and u.cpf=l_cpf)
+                        order by p.posted_date desc nulls last,p.id desc
+                        fetch first 20 rows only
+                    ) loop
+                        apex_json.open_array;
+                        apex_json.write('Post '||p.id);
+                        apex_json.write(p.total_views);
+                        apex_json.write(p.total_comments);
+                        apex_json.write(p.total_likes);
+                        apex_json.write(apex_page.get_url(p_page=>100,p_items=>'P100_POST_ID',p_values=>to_char(p.id),p_plain_url=>true));
+                        apex_json.write(apex_page.get_url(p_page=>102,p_items=>'P102_POST_ID',p_values=>to_char(p.id),p_plain_url=>true));
+                        apex_json.write(apex_page.get_url(p_page=>103,p_items=>'P103_POST_ID',p_values=>to_char(p.id),p_plain_url=>true));
+                        apex_json.close_array;
+                    end loop;
+                    apex_json.close_array;
+                    apex_json.close_object;
+                    l_json:=apex_json.get_clob_output;
+                    apex_util.prn(l_json,p_escape=>false);
+                    apex_json.free_output;
+                exception
+                    when others then
+                        apex_json.free_output;
+                        apex_debug.error('HOME_GRAPH_LOOKUP: %s',sqlerrm);
+                        sys.htp.p('{"ok":false,"message":"A consulta não pôde ser concluída. Tente novamente."}');
+                end;
+                ```
+        }
+        execution {
+            sequence: 10
+            point: ajaxCallback
+        }
+        advanced {
+            executionMappingIdentifier: 11230286795935450
+        }
+    )
+
+)
+

@@ -1,0 +1,267 @@
+page 103 (
+    name: Likes
+    alias: LIKES
+    title: Curtidas
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @/modal-dialog
+        templateOptions: #DEFAULT#
+        cssClasses: cng-post-detail
+    }
+    dialog {
+        width: 960
+        height: 730
+        maxWidth: 980
+    }
+    css {
+        fileUrls: #APP_FILES#post/details.css?v=2
+    }
+    security {
+        authentication: public
+    }
+
+    region likes-post (
+        name: Likes Post
+        title: Perfis que curtiram
+        type: plugin/graphVisualizationPreview
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                SELECT origem, transferencia, destino
+                FROM GRAPH_TABLE (
+                  ogb_social_graph
+                  MATCH (u IS USERS) -[v IS LIKES]-> (p IS POSTS)
+                  where p.id = :P103_POST_ID
+                  COLUMNS (
+                    vertex_id(u) AS origem,
+                    edge_id(v) AS transferencia,
+                    vertex_id(p) AS destino
+                  )
+                );
+                
+                ```
+        }
+        layout {
+            sequence: 20
+            slot: contentBody
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+            cssClasses: [
+                cng-graph
+                post-graph
+                post-likes
+            ]
+        }
+        headerAndFooter {
+            footerText:
+                ```html
+                <div class="post-legend" aria-label="Legenda do grafo">
+                    <span><i class="post-dot post-dot-root" aria-hidden="true"></i>Publicação</span>
+                    <span><i class="post-dot post-dot-link" aria-hidden="true"></i>Curtidas</span>
+                </div>
+                ```
+        }
+        settings {
+            showLegend: false
+        }
+        plugin-appearance {
+            height2: 410
+            sizeMode: compact
+            edgeMarker: arrow
+        }
+        plugin-layout {
+            layout: radial
+            spacing: 2
+        }
+        plugin-advanced {
+            generalSettings:
+                ```
+                {
+                  "theme": "light",
+                  "customTheme": {
+                    "backgroundColor": "#f7fafc",
+                    "textColor": "#18283c"
+                  }
+                }
+                ```
+            ruleBasedStyles:
+                ```
+                [
+                  {
+                    "_id": 1,
+                    "component": "edge",
+                    "stylingEnabled": true,
+                    "target": "edge",
+                    "visibilityEnabled": true,
+                    "conditions": {
+                      "operator": "and",
+                      "conditions": [
+                        {
+                          "property": "labels",
+                          "operator": "CONTAINS",
+                          "value": "LIKES"
+                        }
+                      ]
+                    },
+                    "legendTitle": "Curtidas",
+                    "style": {
+                      "color": "#7252a3",
+                      "width": 2
+                    }
+                  },
+                  {
+                    "_id": 2,
+                    "component": "vertex",
+                    "stylingEnabled": true,
+                    "target": "vertex",
+                    "visibilityEnabled": true,
+                    "conditions": {
+                      "operator": "and",
+                      "conditions": [
+                        {
+                          "property": "labels",
+                          "operator": "CONTAINS",
+                          "value": "USERS"
+                        }
+                      ]
+                    },
+                    "legendTitle": "Perfil",
+                    "style": {
+                      "color": "#e8eff8",
+                      "size": 16,
+                      "label": {
+                        "text": "${properties.FIRST} ${properties.LAST}",
+                        "color": "#223b52",
+                        "font": {
+                          "size": 12
+                        }
+                      },
+                      "icon": {
+                        "class": "fa-user",
+                        "color": "#7252a3"
+                      }
+                    }
+                  },
+                  {
+                    "_id": 3,
+                    "component": "vertex",
+                    "stylingEnabled": true,
+                    "target": "vertex",
+                    "visibilityEnabled": true,
+                    "conditions": {
+                      "operator": "and",
+                      "conditions": [
+                        {
+                          "property": "labels",
+                          "operator": "CONTAINS",
+                          "value": "POSTS"
+                        }
+                      ]
+                    },
+                    "legendTitle": "Publicação",
+                    "style": {
+                      "color": "#075d53",
+                      "size": 22,
+                      "label": {
+                        "text": "Publicação #${properties.ID}",
+                        "color": "#163847",
+                        "font": {
+                          "size": 13
+                        }
+                      },
+                      "icon": {
+                        "class": "fa-file-text-o",
+                        "color": "white"
+                      }
+                    }
+                  }
+                ]
+                ```
+            baseStyles:
+                ```
+                {
+                  "vertex": {
+                    "size": 13,
+                    "color": "#e8eff8",
+                    "label": {"text": "${properties.FIRST} ${properties.LAST}", "color": "#223b52"}
+                  },
+                  "edge": {"width": 2, "color": "#7252a3"}
+                }
+                ```
+        }
+
+        column DESTINO (
+            source {
+                dataType: CLOB
+            }
+            layout {
+                sequence: 20
+            }
+        )
+
+        column ORIGEM (
+            source {
+                dataType: CLOB
+            }
+            layout {
+                sequence: 10
+            }
+        )
+
+        column TRANSFERENCIA (
+            source {
+                dataType: CLOB
+            }
+            layout {
+                sequence: 30
+            }
+        )
+
+    )
+
+    region post-detail-header (
+        name: Cabeçalho da publicação
+        type: staticContent
+        source {
+            htmlCode:
+                ```html
+                <header class="post-detail-hero">
+                    <span class="post-id">Publicação #&P103_POST_ID!HTML.</span>
+                </header>
+                ```
+        }
+        layout {
+            sequence: 5
+            slot: contentBody
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    pageItem P103_POST_ID (
+        type: displayOnly
+        label {
+            label: Post ID
+            alignment: left
+        }
+        layout {
+            sequence: 20
+            slot: contentBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+        }
+    )
+
+)
+

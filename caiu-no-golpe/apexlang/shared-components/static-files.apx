@@ -1,0 +1,65 @@
+file "cross/cross.css" (
+    mimeType: text/css
+    charSet: utf-8
+)
+
+file "cross/cross.js" (
+    mimeType: application/javascript
+    charSet: utf-8
+)
+
+file "home/home.css" (
+    mimeType: text/css
+    charSet: utf-8
+)
+
+file "home/home.js" (
+    mimeType: application/javascript
+    charSet: utf-8
+)
+
+file "icons/app-icon-144-rounded.png" (
+    mimeType: image/png
+    charSet: utf-8
+)
+
+file "icons/app-icon-192.png" (
+    mimeType: image/png
+    charSet: utf-8
+)
+
+file "icons/app-icon-256-rounded.png" (
+    mimeType: image/png
+    charSet: utf-8
+)
+
+file "icons/app-icon-32.png" (
+    mimeType: image/png
+    charSet: utf-8
+)
+
+file "icons/app-icon-512.png" (
+    mimeType: image/png
+    charSet: utf-8
+)
+
+file "investigacao/investigacao.css" (
+    mimeType: text/css
+    charSet: utf-8
+)
+
+file "investigacao/investigacao.js" (
+    mimeType: application/javascript
+    charSet: utf-8
+)
+
+file "investigacao/tema-claro.css" (
+    mimeType: text/css
+    charSet: utf-8
+)
+
+file "post/details.css" (
+    mimeType: text/css
+    charSet: utf-8
+)
+

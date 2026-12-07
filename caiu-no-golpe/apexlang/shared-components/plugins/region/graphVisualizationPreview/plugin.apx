@@ -1,0 +1,496 @@
+plugin graphVisualizationPreview (
+    name: Graph Visualization (Preview)
+    staticId: GRAPHVIZ
+    type: region
+    component {
+        standardAttributes: [
+            regionSourceSupportsDifferentDataSources
+            pageItemsToSubmitAttr
+            regionColumns
+            escapeSpecialCharsColumnAttr
+        ]
+    }
+    source {
+        plsqlCode:
+            ```plsql
+            PROCEDURE update_json_obj( c_json_object IN OUT JSON_OBJECT_T, key IN VARCHAR2, value IN VARCHAR2, add_as_json IN BOOLEAN DEFAULT FALSE) IS
+            	ja json_array_t;
+            BEGIN
+            	IF value IS NOT NULL THEN
+            		IF add_as_json THEN
+            				c_json_object.put(key, JSON_ARRAY_T.parse(value));
+            		ELSE
+            				c_json_object.put(key, value);
+            		END IF;
+            	END IF;
+            EXCEPTION
+            	when others then
+            			apex_error.add_error('Please reformat: ' || value, p_display_location => apex_error.c_inline_in_notification );         
+            END update_json_obj;
+            
+            PROCEDURE update_json_obj( c_json_object IN OUT JSON_OBJECT_T, key IN VARCHAR2, value IN NUMBER) IS
+            BEGIN
+            	IF value IS NOT NULL THEN
+            		c_json_object.put(key, value);
+            	END IF;
+            END update_json_obj;
+            
+            
+            PROCEDURE update_json_obj( c_json_object IN OUT JSON_OBJECT_T, key IN VARCHAR2, value IN BOOLEAN) IS
+            BEGIN
+            	c_json_object.put(key, value);
+            END update_json_obj;
+            
+            procedure render(
+            	p_plugin in            apex_plugin.t_plugin,
+            	p_region in            apex_plugin.t_region,
+            	p_param  in            apex_plugin.t_region_render_param,
+            	p_result in out nocopy apex_plugin.t_region_render_result )
+            is
+            	c_id constant varchar2(255) := apex_escape.html_attribute(p_region.static_id) || '-container';
+            	
+            	c_template_settings constant p_plugin.attribute_01%type := apex_plugin_util.replace_substitutions(p_plugin.attributes.get_varchar2('attribute_01'), false);
+            	c_template_styles   constant p_plugin.attribute_02%type := apex_plugin_util.replace_substitutions(p_plugin.attributes.get_varchar2('attribute_02'), false);
+            	
+            	c_settings          constant p_region.attribute_02%type := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('attribute_02'), false);
+            	c_styles            constant p_region.attribute_03%type := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('attribute_03'), false);
+            	c_layout            constant p_region.attribute_04%type := p_region.attributes.get_varchar2('attribute_04');
+            	c_group_edges       constant p_region.attribute_05%type := p_region.attributes.get_varchar2('attribute_05');
+            	c_page_size         constant p_region.attribute_06%type := p_region.attributes.get_varchar2('attribute_06');
+            	c_vertex_label      constant p_region.attribute_07%type := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('attribute_07'), false);
+            	c_edge_label        constant p_region.attribute_08%type := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('attribute_08'), false);
+            	c_max_label_length  constant p_region.attribute_09%type := p_region.attributes.get_varchar2('attribute_09');
+            	c_display           constant p_region.attribute_10%type := p_region.attributes.get_varchar2('attribute_10');
+            	c_expand            constant p_region.attribute_11%type := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('attribute_11'), false);
+            	c_fetch_actions     constant p_region.attribute_12%type := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('attribute_12'), false);
+            	c_persist           constant p_region.attribute_13%type := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('attribute_13'), false);
+            	c_pagination        constant p_region.attribute_14%type := p_region.attributes.get_varchar2('attribute_14');
+            	c_update_graph_data constant p_region.attribute_15%type := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('attribute_15'), false);
+            	c_height            constant p_region.attribute_16%type := p_region.attributes.get_varchar2('attribute_16');
+            	c_livesearch        char := p_region.attributes.get_varchar2('livesearch');
+            	c_legendwidth       number := p_region.attributes.get_varchar2('legendwidth');
+            	c_spacing           number := p_region.attributes.get_varchar2('spacing');
+            	c_alphadecay        number := p_region.attributes.get_varchar2('force_alphadecay');
+            	c_velocitydecay     number := p_region.attributes.get_varchar2('force_velocitydecay');
+            	c_edgedistance      number := p_region.attributes.get_varchar2('force_edgedistance');
+            	c_vertexcharge      number := p_region.attributes.get_varchar2('force_vertexcharge');
+            	c_clusterenabled    char := p_region.attributes.get_varchar2('force_clusterenabled');
+            	c_clusterby         varchar2(4000) := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('force_clusterby'), false);
+            	c_hideunclusteredvertices   char := p_region.attributes.get_varchar2('force_hideunclusteredvertices');
+            	
+            	c_settings_through_ui JSON_OBJECT_T := JSON_OBJECT_T();
+            	c_layout_settings JSON_OBJECT_T := JSON_OBJECT_T();
+            	c_clusteroptions JSON_OBJECT_T := JSON_OBJECT_T();
+            	c_evolution JSON_OBJECT_T := JSON_OBJECT_T();
+            	c_tmp_json JSON_OBJECT_T := JSON_OBJECT_T();
+            	c_gridrows number := p_region.attributes.get_varchar2('grid_rows');
+            	c_gridcolumns number := p_region.attributes.get_varchar2('grid_columns');
+            	c_hierarchical_rankdirection char(2) := p_region.attributes.get_varchar2('hierarchical_rankdirection');
+            	c_hierarchical_ranker varchar2(4000) := p_region.attributes.get_varchar2('hierarchical_ranker');
+            	c_hierarchical_vertexseparation number := p_region.attributes.get_varchar2('hierarchical_vertexseparation');
+            	c_hierarchical_edgeseparation number := p_region.attributes.get_varchar2('hierarchical_edgeseparation');
+            	c_hierarchical_rankseparation number := p_region.attributes.get_varchar2('hierarchical_rankseparation');
+            	c_geo_longitude varchar2(4000) := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('geo_longitude'), false);
+            	c_geo_latitude varchar2(4000) := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('geo_altitude'), false);
+            	c_geo_appid    varchar2(4000) := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('geo_altitude'), false);
+            	c_geo_mapType varchar2(4000) := p_region.attributes.get_varchar2('geo_maptype');
+            	c_geo_showinfo char := p_region.attributes.get_varchar2('geo_showinfo');
+            	c_geo_shownavigation char := p_region.attributes.get_varchar2('geo_shownavigation');
+            	c_geo_layers varchar2(32767) := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('geo_layers'), false);
+            	c_geo_sources varchar2(32767) := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('geo_sources'), false);
+            	c_geo_markers varchar2(32767) := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('geo_markers'), false);
+            	c_show_legend char := p_region.attributes.get_varchar2('show_legend');
+            	c_size_mode varchar2(4000) := p_region.attributes.get_varchar2('size_mode');
+            	c_vertex_label_orientation varchar2(4000) := p_region.attributes.get_varchar2('vertexlabelorientation');
+            	c_evolution_height number := p_region.attributes.get_varchar2('evolution_height');
+            	c_evolution_chart varchar2(4000) := p_region.attributes.get_varchar2('evolution_chart');
+            	c_evolution_granularity number := p_region.attributes.get_varchar2('evolution_granularity');
+            	c_evolution_unit varchar2(4000) := p_region.attributes.get_varchar2('evolution_unit');
+            	c_evolution_vertex_start varchar2(4000) := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('evolution_vertex_start'), false);
+            	c_evolution_vertex_end varchar2(4000) := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('evolution_vertex_end'), false);
+            	c_evolution_edge_start varchar2(4000) := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('evolution_edge_start'), false);
+            	c_evolution_edge_end varchar2(4000) := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('evolution_edge_end'), false);
+            	c_evolution_exclude_values varchar2(32767) := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('evolution_exclude_values'), false);
+            	c_evolution_exclude_show char := p_region.attributes.get_varchar2('evolution_exclude_show');
+            	c_evolution_playback_step number := p_region.attributes.get_varchar2('evolution_playback_step');
+            	c_evolution_playback_timeout number := p_region.attributes.get_varchar2('evolution_playback_timeout');
+            	c_evolution_preservepositions char := p_region.attributes.get_varchar2('evolution_preservepositions');
+            	c_evolution_labelformat varchar2(4000) := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('evolution_labelformat'), false);  
+            	c_evolution_axis varchar2(4000) := p_region.attributes.get_varchar2('evolution_axis');
+            	C_evolution_enabled char := p_region.attributes.get_varchar2('enable_evolution');
+            	c_showtitle char := p_region.attributes.get_varchar2('showtitle');
+            	c_escapehtml char := p_region.attributes.get_varchar2('escapehtml');
+            	c_tooltipcharlimit number := p_region.attributes.get_varchar2('tooltipcharlimit');
+            	c_dark_theme char := p_region.attributes.get_varchar2('darktheme');
+            	c_custom_theme char := p_region.attributes.get_varchar2('custom_theme');
+            	c_background_color varchar2(4000) := p_region.attributes.get_varchar2('background_color');
+            	c_text_color varchar2(4000) := p_region.attributes.get_varchar2('text_color');
+            	c_color varchar2(4000) := p_region.attributes.get_varchar2('color');
+              c_modes_options varchar(4000) := p_region.attributes.get_varchar2('modes_options');
+              c_exploration_options varchar(4000) := p_region.attributes.get_varchar2('exploration_options');
+              c_ajax_items_to_submit varchar(32767) := apex_plugin_util.page_item_names_to_jquery(p_region.ajax_items_to_submit);
+              c_rule_based_styles varchar(4000) := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('rulebasedstyles'), false);
+              c_base_styles varchar(4000) := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('basestyles'), false);
+              c_smart_groups varchar(4000) := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('smartgroups'), false);
+              c_evolution_settings varchar(4000) := apex_plugin_util.replace_substitutions(p_region.attributes.get_varchar2('evolution'), false);
+            
+            begin
+            	apex_plugin_util.debug_region(
+            			p_plugin => p_plugin,
+            			p_region => p_region );
+            			
+            	sys.htp.prn('<div id="' || c_id || '"></div>');
+            
+            	update_json_obj(c_settings_through_ui, 'pageSize', c_page_size);
+            	update_json_obj(c_settings_through_ui, 'groupEdges', c_group_edges = 'Y');
+            	update_json_obj(c_settings_through_ui, 'showLegend', c_show_legend = 'Y');
+            	update_json_obj(c_settings_through_ui, 'sizeMode', c_size_mode);
+            	update_json_obj(c_settings_through_ui, 'vertexLabelOrientation', c_vertex_label_orientation);
+            
+            	if c_layout is not null then 
+            		c_layout_settings.put('type', c_layout);
+            		update_json_obj(c_layout_settings, 'spacing', c_spacing);
+            
+            		CASE c_layout
+            			WHEN 'force' THEN
+            				update_json_obj(c_layout_settings, 'alphaDecay', c_alphadecay);
+            				update_json_obj(c_layout_settings, 'velocityDecay', c_velocitydecay);
+            				update_json_obj(c_layout_settings, 'edgeDistance', c_edgedistance);
+            				update_json_obj(c_layout_settings, 'vertexCharge', c_vertexcharge);
+            
+            				if c_clusterenabled = 'Y' then
+            						c_layout_settings.put('clusterEnabled', true);
+            
+            						update_json_obj(c_clusteroptions, 'clusterBy', c_clusterby);
+            
+            						update_json_obj(c_clusteroptions, 'hideUnclusteredVertices', c_hideunclusteredvertices = 'Y');
+            
+            						if c_clusteroptions.get_keys().count > 0 then
+            								c_layout_settings.put('clusterOptions', c_clusteroptions);
+            						end if;
+            				end if;
+            
+            			WHEN 'grid' THEN
+            				update_json_obj(c_layout_settings, 'rows', c_gridrows);
+            				update_json_obj(c_layout_settings, 'columns', c_gridcolumns);
+            
+            			WHEN 'hierarchical' THEN
+            				update_json_obj(c_layout_settings, 'rankDirection', c_hierarchical_rankdirection);
+            				update_json_obj(c_layout_settings, 'ranker', c_hierarchical_ranker);
+            				update_json_obj(c_layout_settings, 'vertexSeparation', c_hierarchical_vertexseparation);
+            				update_json_obj(c_layout_settings, 'edgeSeparation', c_hierarchical_edgeseparation);
+            				update_json_obj(c_layout_settings, 'rankSeparation', c_hierarchical_rankseparation);
+            
+            			WHEN 'geographical' THEN
+            				update_json_obj(c_layout_settings, 'longitude', c_geo_longitude);
+            				update_json_obj(c_layout_settings, 'latitude', c_geo_latitude);
+            				update_json_obj(c_layout_settings, 'appId', c_geo_appid);
+            				update_json_obj(c_layout_settings, 'mapType', c_geo_maptype);
+            				update_json_obj(c_layout_settings, 'showInfo', c_geo_showinfo = 'Y');
+            				update_json_obj(c_layout_settings, 'showNavigation', c_geo_shownavigation = 'Y');
+            				update_json_obj(c_layout_settings, 'layers', c_geo_layers);
+            				update_json_obj(c_layout_settings, 'sources', c_geo_sources);
+            				update_json_obj(c_layout_settings, 'markers', c_geo_markers, true);             
+            			ELSE
+            				NULL;
+            			END CASE;
+            			c_settings_through_ui.put('layout', c_layout_settings);
+            
+            		end if;
+            
+            		if c_liveSearch = 'Y' then
+            			c_settings_through_ui.put('searchEnabled', true);
+            		end if;
+            
+            		if c_legendwidth is not null then 
+            			c_settings_through_ui.put('legendWidth', c_legendwidth);
+            		end if;
+            
+            		--Evolution
+            		update_json_obj(c_evolution, 'height', c_evolution_height);
+            		update_json_obj(c_evolution, 'chart', c_evolution_chart);
+            		update_json_obj(c_evolution, 'granularity', c_evolution_granularity);
+            		update_json_obj(c_evolution, 'unit', c_evolution_unit);
+            		update_json_obj(c_tmp_json, 'start', 'properties.' || c_evolution_vertex_start);
+            		update_json_obj(c_tmp_json, 'end', c_evolution_vertex_end);
+            		if c_tmp_json.get_keys().count > 0 then
+            				c_evolution.put('vertex', c_tmp_json);
+            		end if;
+            
+            		c_tmp_json := json_object_t();
+            		update_json_obj(c_tmp_json, 'start', c_evolution_edge_start);
+            		update_json_obj(c_tmp_json, 'end', c_evolution_edge_end);
+            		if c_tmp_json.get_keys().count > 0 then
+            			c_evolution.put('edge', c_tmp_json);
+            		end if;
+            
+            		c_tmp_json := json_object_t();
+            		update_json_obj(c_tmp_json, 'values', c_evolution_exclude_values, true);
+            		update_json_obj(c_tmp_json, 'show', c_evolution_exclude_show = 'Y');
+            		if c_tmp_json.get_keys().count > 0 then
+            			c_evolution.put('exclude', c_tmp_json);
+            		end if;
+            
+            		c_tmp_json := json_object_t();
+            		update_json_obj(c_tmp_json, 'step', c_evolution_playback_step);
+            		update_json_obj(c_tmp_json, 'timeout', c_evolution_playback_timeout);
+            		if c_tmp_json.get_keys().count > 0 then
+            			c_evolution.put('playback', c_tmp_json);
+            		end if;
+            		update_json_obj(c_evolution, 'preservePositions', c_evolution_preservepositions = 'Y');
+            		update_json_obj(c_evolution, 'axis', c_evolution_axis);
+            		update_json_obj(c_evolution, 'labelFormat', c_evolution_labelformat);
+            
+            		if c_evolution_enabled = 'Y' then
+            			c_settings_through_ui.put('evolution', c_evolution);
+            		end if;
+            
+            		update_json_obj(c_settings_through_ui, 'showTitle', c_showtitle = 'Y');
+            		update_json_obj(c_settings_through_ui, 'escapeHtml', c_escapehtml = 'Y');
+            		update_json_obj(c_settings_through_ui, 'tooltipCharLimit', c_tooltipcharlimit);
+                update_json_obj(c_settings_through_ui, 'charLimit', c_max_label_length);
+            
+            		if c_dark_theme = 'Y' then
+            			c_settings_through_ui.put('theme', 'dark');
+            		end if;
+            
+            		c_tmp_json := JSON_OBJECT_T();
+            		if c_custom_theme = 'Y' then
+            			update_json_obj(c_tmp_json, 'backgroundColor', c_background_color);
+            			update_json_obj(c_tmp_json, 'textColor', c_text_color);
+            		end if;
+            
+            		if c_tmp_json.get_keys().count > 0 then
+            			c_settings_through_ui.put('customTheme', c_tmp_json);
+            		end if;
+            
+            		apex_javascript.add_onload_code('initializeGVT('
+            		 || apex_javascript.add_value(p_region.static_id)
+            		 || apex_javascript.add_value(c_id)
+            		 || apex_javascript.add_value(apex_plugin.get_ajax_identifier)
+            		 || apex_javascript.add_value(c_pagination = 'Y')
+            		 || apex_javascript.add_value(c_template_settings)
+            		 || apex_javascript.add_value(c_template_styles)
+            		 || apex_javascript.add_value(c_settings)
+            		 || apex_javascript.add_value(c_styles)
+            		 || apex_javascript.add_value(c_vertex_label)
+            		 || apex_javascript.add_value(c_edge_label)
+            		 || apex_javascript.add_value(c_display)
+            		 || apex_javascript.add_value(c_expand)
+            		 || apex_javascript.add_value(c_fetch_actions)
+            		 || apex_javascript.add_value( p_value => c_persist )
+            		 || apex_javascript.add_value(c_height )
+            		 || apex_javascript.add_value( c_update_graph_data)
+                || apex_javascript.add_value( c_modes_options)
+                || apex_javascript.add_value( c_exploration_options)
+                || apex_javascript.add_value( c_ajax_items_to_submit)
+                || apex_javascript.add_value( c_rule_based_styles)
+                || apex_javascript.add_value( c_base_styles)
+                || apex_javascript.add_value( c_smart_groups)
+                || apex_javascript.add_value( c_evolution_settings)
+            		 || apex_javascript.add_value( c_settings_through_ui.to_string, p_add_comma => false )
+            		 || ');' );
+            end render;
+            
+            
+            $IF DBMS_DB_VERSION.VERSION >= 23 $THEN
+            
+            FUNCTION APEX_SQLGRAPH_TO_JSON( 
+            	APEX_CURSOR APEX_EXEC.T_CONTEXT, 
+            	PAGE_START NUMBER DEFAULT NULL, 
+            	PAGE_SIZE NUMBER DEFAULT NULL
+            ) RETURN CLOB 
+            IS 
+            	M_VCSIZ_4K                              CONSTANT PLS_INTEGER := 4000; 
+            	M_VCSIZ_32K                             CONSTANT PLS_INTEGER := 32672; 
+            	JSON_FILE                               CLOB; --the returned result 
+            	GRAPHNAME                               VARCHAR2(M_VCSIZ_4K); 
+            	ELEMENT_NAME                            VARCHAR2(M_VCSIZ_4K); 
+            	GRAPHOWNER                              VARCHAR2(M_VCSIZ_4K); 
+            	L_COLS                                  INTEGER; 
+            	L_FLAG                                  NUMBER; 
+            	L_JSON                                  VARCHAR2(M_VCSIZ_4K); 
+            	VERTEX_ID_COLUMN_LIST                   SYS.ODCINUMBERLIST := SYS.ODCINUMBERLIST(); 
+            	EDGE_ID_COLUMN_LIST                     SYS.ODCINUMBERLIST := SYS.ODCINUMBERLIST(); 
+            	P1                                      NUMBER := 1; 
+            	V1                                      NUMBER := 1; 
+            	E1                                      NUMBER := 1; 
+            	VERTEX_TABLE                            SYS.ODCIRIDLIST := SYS.ODCIRIDLIST(); 
+            	EDGE_TABLE                              SYS.ODCIRIDLIST := SYS.ODCIRIDLIST(); 
+            	V2                                      NUMBER := 1; 
+            	E2                                      NUMBER := 1; 
+            	L_HAVING_ELEMENT_ID                     BOOLEAN := FALSE; 
+            	COUNTER                                 NUMBER := 0; 
+            	QUERY_STRING                            VARCHAR2(M_VCSIZ_4K);
+            	FUNCTION_COUNT                          NUMBER;
+            BEGIN 
+            
+            		select COUNT(*) INTO FUNCTION_COUNT from ALL_PROCEDURES WHERE OBJECT_NAME = 'DBMS_GVT' AND PROCEDURE_NAME = 'BUILD_JSON';
+            
+            		IF FUNCTION_COUNT < 1 THEN
+            			RAISE_APPLICATION_ERROR(-20000, 'Please install DBMS_GVT package.');
+            		END IF;
+            
+            		L_COLS := APEX_EXEC.GET_COLUMN_COUNT(APEX_CURSOR); 
+            
+            		WHILE APEX_EXEC.NEXT_ROW( 
+            			P_CONTEXT => APEX_CURSOR 
+            		) LOOP 
+            			COUNTER := COUNTER + 1; 
+            			IF ((PAGE_START < 0 
+            			OR PAGE_SIZE <= 0) 
+            			AND (PAGE_START IS NOT NULL
+            			AND PAGE_SIZE IS NOT NULL)) THEN 
+            					RAISE_APPLICATION_ERROR(-20000, 'Please provide valid values for page_start and page_size parameter. page_start should be an integer equal to or greater than 0. page_size should be an integer greater than 0'); 
+            			END IF; 
+            
+            			IF ((COUNTER > PAGE_START 
+            			AND COUNTER <= PAGE_START + PAGE_SIZE) 
+            			OR (PAGE_START IS NULL 
+            			AND PAGE_START IS NULL) ) THEN 
+            				IF P1 = 1 THEN 
+            					FOR POS IN 1 .. L_COLS LOOP 
+            						IF APEX_EXEC.GET_COLUMN(APEX_CURSOR, POS).DATA_TYPE = 11 THEN 
+            							L_JSON := APEX_EXEC.GET_CLOB(APEX_CURSOR, POS); 
+            							IF JSON_EXISTS(L_JSON, '$.ELEM_TABLE') AND JSON_EXISTS(L_JSON, '$.GRAPH_OWNER') AND JSON_EXISTS(L_JSON, '$.GRAPH_NAME') AND JSON_EXISTS(L_JSON, '$.KEY_VALUE') THEN 
+            								L_HAVING_ELEMENT_ID := TRUE; 
+            								IF GRAPHNAME IS NULL AND GRAPHOWNER IS NULL THEN 
+            									GRAPHNAME := JSON_VALUE(L_JSON, '$.GRAPH_NAME'); 
+            									GRAPHOWNER := JSON_VALUE(L_JSON, '$.GRAPH_OWNER'); 
+            								END IF; 
+            
+            								SELECT 
+            									ELEMENT_KIND INTO ELEMENT_NAME 
+            								FROM 
+            									SYS.ALL_PG_ELEMENTS 
+            								WHERE 
+            									ELEMENT_NAME = JSON_VALUE(L_JSON, '$.ELEM_TABLE') 
+            									AND GRAPH_NAME = GRAPHNAME 
+            									AND OWNER = GRAPHOWNER; 
+            								IF ELEMENT_NAME = 'VERTEX' THEN 
+            									VERTEX_ID_COLUMN_LIST.EXTEND; 
+            									VERTEX_ID_COLUMN_LIST(V1) := POS; 
+            									V1 := V1 + 1; 
+            									VERTEX_TABLE.EXTEND(); 
+            									VERTEX_TABLE(V2) := L_JSON; 
+            									V2 := V2 + 1; 
+            								ELSE 
+            									EDGE_ID_COLUMN_LIST.EXTEND; 
+            									EDGE_ID_COLUMN_LIST(E1) := POS; 
+            									E1 := E1 + 1; 
+            									EDGE_TABLE.EXTEND(); 
+            									EDGE_TABLE(E2) := L_JSON; 
+            									E2 := E2 + 1; 
+            								END IF; 
+            							END IF; 
+            						END IF; 
+            					END LOOP; 
+            				ELSE 
+            					FOR I IN 1..VERTEX_ID_COLUMN_LIST.COUNT LOOP 
+                        IF V2 = 32768 THEN
+                          RAISE_APPLICATION_ERROR(-20000,'The number of vertices in the result set exceeds the limit of 32767. Add FETCH/OFFSET clauses to your query or set the page size parameters of the ORA_SQLGRAPH_TO_JSON function to reduce the result size.');
+                        END IF;
+            						L_JSON := APEX_EXEC.GET_CLOB(APEX_CURSOR, VERTEX_ID_COLUMN_LIST(I)); 
+            						VERTEX_TABLE.EXTEND(); 
+            						VERTEX_TABLE(V2) := L_JSON; 
+            						V2 := V2 + 1; 
+            					END LOOP; 
+            
+            					FOR I IN 1..EDGE_ID_COLUMN_LIST.COUNT LOOP
+                        IF E2 = 32768 THEN
+                          RAISE_APPLICATION_ERROR(-20000,'The number of edges in the result set exceeds the limit of 32767. Add FETCH/OFFSET clauses to your query or set the page size parameters of the ORA_SQLGRAPH_TO_JSON function to reduce the result size.');
+                        END IF;
+            						L_JSON := APEX_EXEC.GET_CLOB(APEX_CURSOR, EDGE_ID_COLUMN_LIST(I)); 
+            						EDGE_TABLE.EXTEND(); 
+            						EDGE_TABLE(E2) := L_JSON; 
+            						E2 := E2 + 1; 
+            					END LOOP; 
+            				END IF; 
+            
+            				P1 := P1 + 1; 
+            			END IF; 
+            		END LOOP; 
+             
+            		IF NOT L_HAVING_ELEMENT_ID  AND COUNTER != 0 THEN 
+            			RAISE_APPLICATION_ERROR(-20000, 'Please add vertex_id/edge_id in both the COLUMNS and SELECT clause'); 
+            		END IF; 
+            		QUERY_STRING := 'SELECT DBMS_GVT.BUILD_JSON(:1, :2, :3, :4, :5) FROM DUAL';
+            		EXECUTE IMMEDIATE QUERY_STRING INTO JSON_FILE USING VERTEX_TABLE, EDGE_TABLE, COUNTER, GRAPHNAME, GRAPHOWNER;
+            
+            		RETURN JSON_FILE; 
+            END APEX_SQLGRAPH_TO_JSON;
+            
+            $END
+            
+            procedure ajax(
+            	p_plugin in            apex_plugin.t_plugin,
+            	p_region in            apex_plugin.t_region,
+            	p_param  in            apex_plugin.t_region_ajax_param,
+            	p_result in out nocopy apex_plugin.t_region_ajax_result )
+            is
+            	l_parameters apex_exec.t_parameters;
+            	l_context apex_exec.t_context;
+            	temp clob;
+            	page_start NUMBER;
+            	page_size NUMBER;
+            begin   
+            	$IF DBMS_DB_VERSION.VERSION >= 23 $THEN
+            		if p_region.attributes.get_varchar2('attribute_14') = 'Y' then
+            		 page_start := apex_application.g_x01;
+            		 page_size := apex_application.g_x02;
+            		end if;
+            		
+            		l_context := apex_exec.open_query_context(p_sql_parameters => l_parameters, p_first_row => 1); 
+            		temp := apex_sqlgraph_to_json(l_context, page_start, page_size);
+            		apex_util.prn(temp, false);
+            	$ELSE
+            		if p_region.attributes.get_varchar2('attribute_14') = 'Y' then
+            		  apex_exec.add_parameter(l_parameters, 'page_start', apex_application.g_x01);
+            		  apex_exec.add_parameter(l_parameters, 'page_size', apex_application.g_x02);
+            		end if;
+            				
+            		l_context := apex_exec.open_query_context(p_sql_parameters => l_parameters, p_first_row => 1, p_max_rows => 1);
+            
+            		if apex_exec.next_row(p_context => l_context) then
+             		  apex_util.prn(apex_exec.get_clob(l_context, 1), false);
+            		end if;
+            	$END
+            	apex_exec.close(l_context);
+            exception 
+            	when others then
+            		apex_exec.close(l_context);
+            		raise;        
+            end ajax;
+            ```
+    }
+    callbacks {
+        renderProcedureName: render
+        ajaxProcedureName: ajax
+    }
+    css {
+        fileUrls: [
+            #PLUGIN_FILES#alta.css
+            #PLUGIN_FILES#wrapper.css
+            #PLUGIN_FILES#bundle.css
+        ]
+    }
+    javaScript {
+        fileUrls: [
+            #PLUGIN_FILES#index.js
+            #PLUGIN_FILES#lodash.min.js
+            "[require requirejs]#PLUGIN_FILES#wrapper.js"
+        ]
+    }
+    information {
+        version: 24.2.0
+    }
+
+    standardAttributeConfig (
+        name: regionSourceSupportsDifferentDataSources
+        validation {
+            required: true
+        }
+    )
+
+)
+

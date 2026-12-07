@@ -1,0 +1,8 @@
+installScript install-demo (
+    execution {
+        sequence: 10
+    }
+    script {
+        contentFile: install-demo.sql
+    }
+)

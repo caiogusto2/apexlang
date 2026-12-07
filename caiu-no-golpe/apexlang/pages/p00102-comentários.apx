@@ -1,0 +1,204 @@
+page 102 (
+    name: Comentários
+    alias: COMENTÁRIOS
+    title: Comentários
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @/modal-dialog
+        templateOptions: #DEFAULT#
+        cssClasses: cng-post-detail
+    }
+    dialog {
+        width: 960
+        height: 730
+        maxWidth: 980
+    }
+    css {
+        fileUrls: #APP_FILES#post/details.css?v=2
+    }
+    security {
+        authentication: public
+    }
+
+    region comentários (
+        name: Comentários
+        title: Comentários registrados
+        type: interactiveReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                SELECT
+                    u.CPF,
+                    u.FIRST || ' ' || u.LAST AS FULL_NAME,
+                    c.COMMENT_TEXT,
+                    umc.COMMENT_DATE AS COMMENTED_AT
+                FROM
+                    OGB_USERS u
+                JOIN
+                    OGB_USER_MADE_COMMENT umc ON u.ID = umc.USER_ID
+                JOIN
+                    OGB_COMMENTS c ON umc.COMMENT_ID = c.ID
+                JOIN
+                    OGB_COMMENTED_ON co ON c.ID = co.COMMENT_ID
+                JOIN
+                    OGB_POSTS p ON co.POST_ID = p.ID
+                WHERE
+                    p.ID = :P102_POST_ID
+                ORDER BY
+                    umc.COMMENT_DATE DESC;
+                
+                ```
+        }
+        layout {
+            sequence: 20
+            slot: contentBody
+        }
+        appearance {
+            template: @/interactive-report
+            templateOptions: #DEFAULT#
+            cssClasses: post-comments
+        }
+        performance {
+            maxRowsToProcess: 1000000
+        }
+        searchBar {
+            includeSearchBar: false
+        }
+        advanced {
+            savedReportMappingIdentifier: 8675992025799947
+        }
+
+        column COMMENTED_AT (
+            type: plainText
+            heading {
+                heading: Data e hora
+            }
+            layout {
+                sequence: 50
+            }
+            appearance {
+                formatMask: DD/MM/YYYY HH24:MI
+            }
+            source {
+                dataType: date
+            }
+            advanced {
+                endUserAlias: D
+            }
+        )
+
+        column COMMENT_TEXT (
+            type: plainText
+            heading {
+                heading: Comentário
+            }
+            layout {
+                sequence: 40
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: C
+            }
+        )
+
+        column CPF (
+            type: plainText
+            heading {
+                heading: CPF
+            }
+            layout {
+                sequence: 10
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: A
+            }
+        )
+
+        column FULL_NAME (
+            type: plainText
+            heading {
+                heading: Autor
+            }
+            layout {
+                sequence: 20
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: B
+            }
+        )
+
+        savedReport 94265 (
+            visibility: primaryDefault
+            view {
+                rowsPerPage: 50
+            }
+
+            displayColumn COMMENTED_AT (
+                sequence: 1
+            )
+
+            displayColumn COMMENT_TEXT (
+                sequence: 4
+            )
+
+            displayColumn CPF (
+                sequence: 2
+            )
+
+            displayColumn FULL_NAME (
+                sequence: 3
+            )
+
+        )
+
+    )
+
+    region post-detail-header (
+        name: Cabeçalho da publicação
+        type: staticContent
+        source {
+            htmlCode:
+                ```html
+                <header class="post-detail-hero">
+                    <span class="post-id">Publicação #&P102_POST_ID!HTML.</span>
+                </header>
+                ```
+        }
+        layout {
+            sequence: 5
+            slot: contentBody
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    pageItem P102_POST_ID (
+        type: displayOnly
+        label {
+            label: Post ID
+            alignment: left
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+        }
+    )
+
+)
+

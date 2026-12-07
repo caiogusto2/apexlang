@@ -1,0 +1,249 @@
+page 20 (
+    name: Cruzamento Bases
+    alias: CRUZAMENTO-BASES
+    title: Cruzamento de bases
+    appearance {
+        pageTemplate: @/minimal-no-navigation
+        templateOptions: #DEFAULT#
+        cssClasses: cng-home
+    }
+    javaScript {
+        fileUrls: #APP_FILES#cross/cross.js?v=1
+    }
+    css {
+        fileUrls: [
+            "```"
+            #APP_FILES#home/home.css?v=1
+            #APP_FILES#cross/cross.css?v=1
+            "```"
+        ]
+    }
+    security {
+        authentication: public
+    }
+
+    region cruzamento-de-bases (
+        name: Cruzamento de bases
+        type: staticContent
+        source {
+            htmlCode:
+                ```html
+                <main class="shell">
+                <div class="app-header"><div class="brand"><div class="mark" aria-hidden="true">⌘</div>Caiu no Golpe</div><details class="home-pages"><summary>Cruzamento de bases</summary><div><a href="f?p=&APP_ID.:1:&APP_SESSION.">Avaliação de usuários</a></div></details></div>
+                <section class="hero" aria-label="Consulta de CPFs">
+                <div class="intro"><h1>Cruzamento de bases</h1><p class="sub">Consulte vários CPFs e compare suas conexões financeiras e sociais no mesmo painel.</p></div>
+                <div class="surface search cross-search" role="group" aria-label="Busca"><div><label for="cpf">CPFs para pesquisar</label><textarea id="cpf" rows="2" maxlength="800" autocomplete="off" aria-describedby="cpf-hint"></textarea><p class="cross-hint" id="cpf-hint">Separe por |, vírgula ou quebra de linha.</p></div><button class="primary" id="search" type="button">Pesquisar</button><button class="quiet" id="example" type="button">Usar exemplo</button></div>
+                <p class="search-status" id="search-status" role="status"></p>
+                </section>
+                <div class="deck">
+                <section class="surface graph-panel" aria-labelledby="graph-title">
+                <header class="panel-head"><div><h2 id="graph-title">Rede de conexões</h2><p id="graph-summary" aria-live="polite"></p></div>
+                <div class="segments" id="filters" hidden role="group" aria-label="Filtrar conexões">
+                <button data-layer="all" type="button" aria-pressed="true">Todas</button><button data-layer="finance" type="button" aria-pressed="false">Financeiro</button><button data-layer="social" type="button" aria-pressed="false">Social</button>
+                </div>
+                </header>
+                <div id="graph-grid" class="graph-grid" hidden></div>
+                <div class="empty" id="empty"><strong>Compare as conexões entre CPFs</strong><span>Informe os CPFs ou use o exemplo para carregar as conexões.</span></div>
+                <div class="legend" id="legend" hidden><span><i style="--type:#17665b"></i>CPF consultado</span><span><i style="--type:#216f8c"></i>Transferências</span><span><i style="--type:#7554a7"></i>Seguidores</span></div>
+                </section>
+                <aside class="side" id="side" hidden>
+                <section class="surface box summary"><h2>Resumo da consulta</h2><h3 id="person-name"></h3><span class="badge" id="person-cpf"></span><ul class="facts"><li>CPFs encontrados <strong id="sources-found"></strong></li><li>Em ambas as bases <strong id="both-count"></strong></li><li>Transferências <strong id="fin-count"></strong></li><li>Vínculos sociais <strong id="social-count"></strong></li></ul></section>
+                <section class="surface box" aria-live="polite"><h2>Detalhes do nó</h2><h3 id="node-title"></h3><span class="badge" id="node-type"></span><p id="node-copy"></p></section>
+                </aside>
+                <section class="surface report" id="reports" hidden aria-labelledby="reports-title"><div class="report-top"><h2 id="reports-title">Evidências da consulta</h2>
+                <div class="segments" role="group" aria-label="Dados da consulta">
+                <button type="button" data-report="transfers" aria-pressed="true">Transações</button><button type="button" data-report="matches" aria-pressed="false">Correspondências</button><button type="button" data-report="social" aria-pressed="false">Vínculos sociais</button>
+                </div></div>
+                <div class="table-wrap"><table><thead><tr id="headings"></tr></thead><tbody id="rows"></tbody></table></div></section>
+                </div>
+                </main>
+                ```
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    process cross-graph-lookup (
+        name: CROSS_GRAPH_LOOKUP
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                declare
+                    l_input varchar2(800);
+                    l_token varchar2(100);
+                    l_digits varchar2(20);
+                    l_ids sys.odcinumberlist := sys.odcinumberlist();
+                    l_parts apex_t_varchar2;
+                    l_sample constant varchar2(160) := '90000000001|90000000002|90000000003|90000000004';
+                    l_limit constant pls_integer := 65;
+                    l_fin number := 0;
+                    l_social number := 0;
+                    l_found number := 0;
+                    l_both number := 0;
+                    l_src varchar2(20);
+                    l_dst varchar2(20);
+                    type t_nodes is table of varchar2(20) index by varchar2(120);
+                    l_nodes t_nodes;
+                    l_seq pls_integer := 0;
+                    l_seen t_nodes;
+                    function node_id(p_cpf number, p_type varchar2 default null, p_id number default null) return varchar2 is
+                        l_key varchar2(120) := case when p_cpf is not null then 'C:'||p_cpf else p_type||':'||p_id end;
+                    begin
+                        if not l_nodes.exists(l_key) then
+                            l_seq:=l_seq+1;
+                            l_nodes(l_key):='n'||l_seq;
+                        end if;
+                        return l_nodes(l_key);
+                    end;
+                    procedure reply_error(p_message varchar2) is
+                    begin
+                        apex_json.open_object;
+                        apex_json.write('ok',false);
+                        apex_json.write('message',p_message);
+                        apex_json.close_object;
+                    end;
+                begin
+                    if apex_application.g_x02='EXAMPLE' then
+                        l_input:=l_sample;
+                    elsif length(apex_application.g_x01)>800 then
+                        reply_error('Informe até 25 CPFs separados por |, vírgula ou quebra de linha.');
+                        return;
+                    else
+                        l_input:=trim(apex_application.g_x01);
+                    end if;
+                    l_parts:=apex_string.split(regexp_replace(l_input,'[|,;'||chr(10)||chr(13)||']','|'),'|');
+                    for i in 1..l_parts.count loop
+                        if trim(l_parts(i)) is null then continue; end if;
+                        if length(l_parts(i))>30 then
+                            reply_error('Confira os CPFs informados.');
+                            return;
+                        end if;
+                        l_token:=trim(l_parts(i));
+                        if not regexp_like(l_token,'^[0-9. -]+$') or
+                           not regexp_like(regexp_replace(l_token,'[^0-9]'),'^[0-9]{10,11}$') then
+                            reply_error('Informe CPFs com 11 dígitos, separados por |, vírgula ou quebra de linha.');
+                            return;
+                        end if;
+                        l_digits:=regexp_replace(l_token,'[^0-9]');
+                        l_digits:=to_char(to_number(l_digits));
+                        if l_seen.exists(l_digits) then continue; end if;
+                        if l_ids.count=25 then reply_error('Pesquise até 25 CPFs por consulta.'); return; end if;
+                        l_seen(l_digits):=l_digits;
+                        l_ids.extend;
+                        l_ids(l_ids.count):=to_number(l_digits);
+                    end loop;
+                    if l_ids.count=0 then reply_error('Informe pelo menos um CPF para pesquisar.'); return; end if;
+                    apex_json.initialize_clob_output;
+                    apex_json.open_object;
+                    apex_json.write('ok',true);
+                    apex_json.write('requested',l_ids.count);
+                    if apex_application.g_x02='EXAMPLE' then apex_json.write('example',l_sample); end if;
+                    apex_json.open_array('people');
+                    for p in (
+                        with financial as (
+                            select a.cpf, min(a.name) as name from bank_accounts a
+                            where a.cpf in (select column_value from table(l_ids)) group by a.cpf
+                        ), social as (
+                            select u.cpf, min(trim(u.first||' '||u.last)) as name from ogb_users u
+                            where u.cpf in (select column_value from table(l_ids)) group by u.cpf
+                        )
+                        select k.column_value as cpf, f.name as finance_name, s.name as social_name,
+                               case when f.cpf is null then 0 else 1 end as has_fin,
+                               case when s.cpf is null then 0 else 1 end as has_soc
+                        from table(l_ids) k left join financial f on f.cpf=k.column_value
+                        left join social s on s.cpf=k.column_value
+                        order by k.column_value
+                    ) loop
+                        if p.has_fin+p.has_soc>0 then l_found:=l_found+1; end if;
+                        if p.has_fin+p.has_soc=2 then l_both:=l_both+1; end if;
+                        apex_json.open_object;
+                        apex_json.write('id',node_id(p.cpf));
+                        apex_json.write('name',coalesce(p.finance_name,p.social_name,'CPF sem cadastro'));
+                        apex_json.write('masked','•••.•••.•••-'||substr(lpad(to_char(p.cpf),11,'0'),-2));
+                        apex_json.write('finance',p.has_fin=1);
+                        apex_json.write('social',p.has_soc=1);
+                        apex_json.close_object;
+                    end loop;
+                    apex_json.close_array;
+                    apex_json.open_array('edges');
+                    for e in (
+                        select g.*,t.txn_date,count(*) over() as total_rows
+                        from graph_table(bank_graph
+                            match (a is bank_accounts)-[t is bank_transfers]->(b is bank_accounts)
+                            columns(a.id as src_id,b.id as dst_id,a.cpf as src_cpf,b.cpf as dst_cpf,
+                                a.name as src_name,b.name as dst_name,t.amount as amount,edge_id(t) as edge_key)
+                        ) g left join bank_transfers t on t.txn_id=json_value(g.edge_key,'$.KEY_VALUE.TXN_ID' returning number)
+                        where g.src_cpf in (select column_value from table(l_ids))
+                           or g.dst_cpf in (select column_value from table(l_ids))
+                        order by t.txn_date desc nulls last,t.txn_id,g.src_id,g.dst_id
+                        fetch first l_limit rows only
+                    ) loop
+                        l_fin:=e.total_rows;
+                        l_src:=node_id(e.src_cpf,'finance',e.src_id);
+                        l_dst:=node_id(e.dst_cpf,'finance',e.dst_id);
+                        apex_json.open_object;
+                        apex_json.write('type','finance');
+                        apex_json.write('from',l_src);
+                        apex_json.write('to',l_dst);
+                        apex_json.write('fromName',nvl(e.src_name,'Conta '||e.src_id));
+                        apex_json.write('toName',nvl(e.dst_name,'Conta '||e.dst_id));
+                        apex_json.write('amount',e.amount,p_write_null=>true);
+                        apex_json.write('date',to_char(e.txn_date,'DD/MM/YYYY'),p_write_null=>true);
+                        apex_json.close_object;
+                    end loop;
+                    for e in (
+                        select g.*,count(*) over() as total_rows
+                        from graph_table(ogb_social_graph
+                            match (a is users)-[f is follows]->(b is users)
+                            columns(a.id as src_id,b.id as dst_id,a.cpf as src_cpf,b.cpf as dst_cpf,
+                                a.first as src_first,a.last as src_last,b.first as dst_first,b.last as dst_last,f.id as follow_id)
+                        ) g
+                        where g.src_cpf in (select column_value from table(l_ids))
+                           or g.dst_cpf in (select column_value from table(l_ids))
+                        order by g.follow_id desc
+                        fetch first l_limit rows only
+                    ) loop
+                        l_social:=e.total_rows;
+                        l_src:=node_id(e.src_cpf,'social',e.src_id);
+                        l_dst:=node_id(e.dst_cpf,'social',e.dst_id);
+                        apex_json.open_object;
+                        apex_json.write('type','social');
+                        apex_json.write('from',l_src);
+                        apex_json.write('to',l_dst);
+                        apex_json.write('fromName',nvl(trim(e.src_first||' '||e.src_last),'Perfil '||e.src_id));
+                        apex_json.write('toName',nvl(trim(e.dst_first||' '||e.dst_last),'Perfil '||e.dst_id));
+                        apex_json.close_object;
+                    end loop;
+                    apex_json.close_array;
+                    apex_json.write('finance',l_fin);
+                    apex_json.write('social',l_social);
+                    apex_json.write('found',l_found);
+                    apex_json.write('both',l_both);
+                    apex_json.close_object;
+                    apex_util.prn(apex_json.get_clob_output,p_escape=>false);
+                    apex_json.free_output;
+                exception
+                    when others then
+                        apex_json.free_output;
+                        apex_debug.error('CROSS_GRAPH_LOOKUP: %s',sqlerrm);
+                        sys.htp.p('{"ok":false,"message":"A consulta não pôde ser concluída. Tente novamente."}');
+                end;
+                ```
+        }
+        execution {
+            sequence: 10
+            point: ajaxCallback
+        }
+        advanced {
+            executionMappingIdentifier: 11233102766962901
+        }
+    )
+
+)
+

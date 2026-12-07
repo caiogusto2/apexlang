@@ -1,0 +1,41 @@
+/* The Redwood hero background and texture also apply on templates without a header. */
+body[class*="apex-theme-"] {
+    --rw-dark-body-title-background-color: #f3f6f9 !important;
+    --ut-body-title-background-color: #f3f6f9 !important;
+    --ut-body-title-border-width: 0px !important;
+    --ut-body-title-border-color: transparent !important;
+}
+body[class*="apex-theme-"] .t-Body-title {
+    --ut-body-title-text-color: #172b3c !important;
+    --ut-hero-region-title-text-color: #172b3c !important;
+    --ut-breadcrumb-item-active-text-color: #172b3c !important;
+    --ut-breadcrumb-item-text-color: #486075 !important;
+    background: #f3f6f9 !important;
+}
+body[class*="apex-theme-"] .t-Body-title::after,
+body[class*="apex-theme-"] .t-Body-mainContent::before { content: none !important; }
+
+.cng-graph {
+    --ut-region-background-color: #fff;
+    --ut-region-text-color: #172b3c;
+    --ut-region-header-background-color: #f1f5f9;
+    --ut-region-header-text-color: #172b3c;
+    border: 1px solid #d8e2eb;
+    border-radius: .68rem;
+    margin-bottom: .65rem;
+    overflow: hidden;
+    color: #172b3c;
+    background: #fff;
+}
+.cng-graph .t-Region-title { color: #172b3c; font-size: .94rem; }
+.cng-graph > .t-Region-bodyWrap > .t-Region-body { padding: .25rem !important; }
+.cng-graph .t-Region-title::before {
+    content: "";
+    display: inline-block;
+    width: .52rem;
+    height: .52rem;
+    margin-right: .55rem;
+    border-radius: 50%;
+    background: #8c640f;
+}
+.cng-social .t-Region-title::before { background: #7156ae; }

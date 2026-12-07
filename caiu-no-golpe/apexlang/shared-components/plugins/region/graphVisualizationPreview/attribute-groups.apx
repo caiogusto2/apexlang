@@ -1,0 +1,48 @@
+attributeGroup advanced (
+    name: Advanced
+    sequence: 30
+    advanced {
+        staticId: advanced
+    }
+)
+
+attributeGroup appearance (
+    name: Appearance
+    sequence: 10
+    advanced {
+        staticId: appearance
+    }
+)
+
+attributeGroup callbacks (
+    name: Callbacks
+    sequence: 40
+    advanced {
+        staticId: callbacks
+    }
+)
+
+attributeGroup caption (
+    name: Caption
+    sequence: 21
+    advanced {
+        staticId: caption
+    }
+)
+
+attributeGroup evolution (
+    name: Evolution
+    sequence: 22
+    advanced {
+        staticId: evolution
+    }
+)
+
+attributeGroup layout (
+    name: Layout
+    sequence: 20
+    advanced {
+        staticId: layout
+    }
+)
+
