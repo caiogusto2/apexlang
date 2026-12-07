@@ -1,6 +1,15 @@
-installScript install-demo (
+installScript dbinstall (
     execution {
         sequence: 10
+    }
+    script {
+        contentFile: dbinstall.sql
+    }
+)
+
+installScript install-demo (
+    execution {
+        sequence: 20
     }
     script {
         contentFile: install-demo.sql
