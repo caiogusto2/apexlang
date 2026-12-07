@@ -1,0 +1,266 @@
+.rdw-page {
+    background: #edf2f7;
+    font-family: Aptos, "Segoe UI", system-ui, sans-serif;
+}
+.rdw-page #t_Header { display: none; }
+.rdw-page #t_Body { margin-block-start: 0; padding-block-start: 0; }
+.rdw-page #t_Body_content > .t-Body-contentInner { padding: 0; max-width: none; }
+
+.rdw {
+    --rdw-ink: #172e41;
+    --rdw-muted: #50677a;
+    --rdw-line: #d7e1eb;
+    --rdw-accent: #00675c;
+    --rdw-card-shadow: 0 9px 26px #1a31410b, 0 1px 2px #1326320b;
+    color: var(--rdw-ink);
+    min-height: calc(100vh - 2rem);
+    padding-bottom: 2rem;
+}
+.rdw *, .rdw *::before, .rdw *::after { box-sizing: border-box; }
+.rdw [hidden] { display: none !important; }
+.rdw :focus-visible { outline: 2px solid #007f72; outline-offset: 3px; }
+.rdw h1, .rdw h2 { margin: 0; line-height: 1.18; }
+.rdw h2 { font-size: 1.125rem; font-weight: 680; }
+.rdw p { margin: .45rem 0 .9rem; }
+
+.rdw-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: #f1fafb;
+    border-bottom: 1px solid #27525e;
+    background: radial-gradient(ellipse at 65% 85%, #174b56, transparent 50%),
+                linear-gradient(110deg, #122433, #0d2635 72%, #142d3a);
+}
+.rdw-hero-inner {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.25rem;
+    width: min(100%, 76rem);
+    min-height: 9.35rem;
+    margin: 0 auto;
+    padding: 1.3rem clamp(1rem, 3vw, 2rem) 1.85rem;
+}
+.rdw-brand { display: flex; align-items: center; gap: .9rem; min-width: 0; }
+.rdw-brand img { display: block; width: 3.25rem; height: 3.25rem; flex: none; }
+.rdw-hero h1 { font-size: clamp(1.3rem, 3vw, 2.15rem); letter-spacing: -.035em; }
+.rdw-hero p { color: #c0d7dd; font-size: .875rem; line-height: 1.4; margin-bottom: 0; }
+.rdw-sign-out {
+    flex: none;
+    padding: .4rem .7rem;
+    border: 1px solid #4c6e7b;
+    border-radius: .5rem;
+    background: #122d3b;
+    color: #effbff;
+    font-size: .83rem;
+}
+.rdw-sign-out:hover { background: #204453; color: #fff; }
+.rdw-sign-out:focus-visible { outline-color: #8ef5e5; }
+.rdw-hero-scene {
+    position: absolute;
+    inset: 0 max(4rem, 16vw) 0 auto;
+    width: min(37rem, 48vw);
+    pointer-events: none;
+    mask-image: linear-gradient(90deg, transparent, black 20%, black 86%, transparent);
+}
+.rdw-hero-scene canvas, .rdw-login-scene canvas { display: block; width: 100%; height: 100%; }
+
+.rdw-layout {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(13rem, 16rem) minmax(0, 1fr);
+    gap: 1rem;
+    max-width: 76rem;
+    padding: 0 clamp(1rem, 3vw, 2rem);
+    margin: -.65rem auto 0;
+    align-items: start;
+}
+.rdw-content { display: grid; gap: 1rem; min-width: 0; }
+.rdw-card, .rdw dialog {
+    min-width: 0;
+    padding: 1.15rem clamp(1rem, 2vw, 1.35rem);
+    background: #fff;
+    border: 1px solid var(--rdw-line);
+    border-radius: .85rem;
+    box-shadow: var(--rdw-card-shadow);
+}
+.rdw-card-heading { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .95rem; }
+.rdw label { display: block; min-width: 0; color: var(--rdw-muted); font-size: .8rem; font-weight: 620; }
+.rdw select, .rdw input, .rdw button {
+    min-height: 2.4rem;
+    border: 1px solid #bfceda;
+    border-radius: .45rem;
+    font: inherit;
+    font-size: .875rem;
+}
+.rdw select, .rdw input {
+    display: block;
+    width: 100%;
+    color: var(--rdw-ink);
+    margin: .32rem 0 .85rem;
+    padding: .35rem .55rem;
+    background: #fff;
+}
+.rdw-explorer select:last-child { margin-bottom: 0; }
+.rdw button { background: #fff; color: var(--rdw-ink); padding: .4rem .7rem; font-weight: 640; cursor: pointer; }
+.rdw button:hover:enabled { background: #edf4f6; }
+.rdw button:disabled { color: #64788a; background: #eaf0f4; cursor: default; }
+.rdw .rdw-icon-button { min-height: 2rem; width: 2rem; padding: 0; }
+.rdw .rdw-primary:enabled, #rdw-apply:enabled { background: var(--rdw-accent); color: #fff; border-color: var(--rdw-accent); }
+.rdw .rdw-primary:hover:enabled, #rdw-apply:hover:enabled { background: #004f47; }
+.rdw button.rdw-danger:enabled { border-color: #b65b57; color: #8b302d; }
+.rdw button.rdw-danger:hover:enabled { background: #f9eae9; }
+.rdw dialog button.rdw-danger:enabled { background: #9b3733; border-color: #9b3733; color: #fff; }
+.rdw dialog button.rdw-danger:hover:enabled { background: #792b28; }
+.rdw-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.rdw-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
+
+#rdw-status, #rdw-expression-note, #rdw-history-status { color: var(--rdw-muted); font-size: .875rem; overflow-wrap: anywhere; }
+#rdw-status.rdw-problem { color: #8c4227; }
+.rdw-policy-summary { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; }
+.rdw-policy-state, .rdw-mask-label {
+    display: inline-block;
+    border-radius: 1rem;
+    padding: .16rem .52rem;
+    background: #e3f2ed;
+    color: #005c51;
+    font-size: .75rem;
+    font-weight: 650;
+}
+.rdw-policy-state.rdw-disabled-state { background: #eaf0f5; color: #435b70; }
+.rdw-policy-expression { display: block; padding: .55rem .7rem; background: #f1f6fa; border-radius: .45rem; overflow-wrap: anywhere; }
+.rdw-scroll { overflow: auto; }
+.rdw table { width: 100%; border-collapse: collapse; text-align: left; font-size: .875rem; }
+.rdw caption { text-align: left; padding: .7rem 0 .55rem; font-weight: 650; }
+.rdw th, .rdw td { border-bottom: 1px solid var(--rdw-line); padding: .52rem .65rem; white-space: nowrap; }
+.rdw th { background: #e6f1f4; }
+.rdw tbody tr:hover { background: #f5f9fb; }
+.rdw td:first-child, .rdw code { font-family: ui-monospace, monospace; }
+.rdw .rdw-preview { background: #e6f4ef; padding: .75rem; border-radius: .45rem; margin-bottom: 0; }
+.rdw details { border-top: 1px solid var(--rdw-line); padding: .6rem 0; }
+.rdw summary { cursor: pointer; overflow-wrap: anywhere; }
+.rdw pre { overflow: auto; padding: .75rem; background: #102430; color: #e0f1f3; border-radius: .45rem; font-size: .78rem; }
+.rdw dialog { max-width: 34rem; width: calc(100% - 2rem); color: var(--rdw-ink); }
+.rdw dialog::backdrop { background: #122433a8; }
+
+@media (max-width: 730px) {
+    .rdw-hero-inner { min-height: 7.5rem; }
+    .rdw-hero-scene { opacity: .38; inset-inline-end: 0; width: 65%; }
+    .rdw-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+    .rdw-hero-inner { flex-wrap: wrap; gap: .8rem; }
+    .rdw-brand img { width: 2.6rem; height: 2.6rem; }
+    .rdw-hero-inner .rdw-sign-out { margin-inline-start: auto; }
+    .rdw-fields { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+
+.rdw-login {
+    color: #172e41;
+    background: radial-gradient(ellipse at 76% 12%, #c9e9e8 0%, transparent 35%),
+                radial-gradient(ellipse at 21% 82%, #e3e9fa 0%, transparent 45%), #eff4f8;
+    font-family: "Aptos", "Segoe UI", system-ui, sans-serif;
+}
+.rdw-login .t-Login-bg { background: transparent; }
+.rdw-login .t-Login-containerBody {
+    width: 100%;
+    max-width: none;
+}
+.rdw-login .t-Login-containerBody > .container {
+    width: min(100%, 66rem);
+    max-width: none;
+    margin-inline: auto;
+    padding: 1rem;
+    box-sizing: border-box;
+}
+.rdw-login .t-Login-containerBody > .container > .row:has(.rdw-login-art) {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+    gap: clamp(1rem, 2.5vw, 2rem);
+    margin: 0;
+}
+.rdw-login .t-Login-containerBody > .container > .row:has(.rdw-login-art) > .col {
+    display: grid;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    padding: 0;
+}
+.rdw-login .t-Login-region {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: clamp(1.1rem, 2.6vw, 2rem);
+    background: #fff;
+    border: 1px solid #dfe8ef;
+    border-radius: 1.2rem;
+    box-shadow: 0 18px 55px #1e344b21, 0 2px 8px #1e344b0c;
+    text-align: left;
+}
+.rdw-login .t-Login-header { text-align: left; padding: 0 0 1.25rem; }
+.rdw-login .t-Login-title { color: #172e41; font-weight: 700; letter-spacing: -.035em; }
+.rdw-login .t-Login-logo { display: none; }
+.rdw-login img.t-Login-logo {
+    display: block;
+    width: 3.5rem;
+    height: 3.5rem;
+    margin: 0 auto .65rem;
+    object-fit: contain;
+}
+.rdw-login .t-Login-body,
+.rdw-login .t-Login-buttons { width: 100%; max-width: 100%; padding-inline: 0; }
+.rdw-login .t-Login-body .t-Form-fieldContainer { margin-inline: 0; }
+.rdw-login .t-Login-body .t-Form-inputContainer { padding-inline: 0; }
+.rdw-login .t-Login-body .t-Form-inputContainer,
+.rdw-login .t-Login-body .t-Form-itemWrapper { min-width: 0; max-width: 100%; }
+.rdw-login-intro { font-size: .92rem; line-height: 1.5; color: #50677a; margin: 0 0 1.25rem; }
+.rdw-login .apex-item-text { min-width: 0; max-width: 100%; border-color: #c5d2dd; border-radius: .45rem; }
+.rdw-login .apex-item-text:focus-visible { outline: 2px solid #007f72; outline-offset: 1px; }
+.rdw-login .t-Button--hot {
+    background-color: #00675c; border-color: #00675c;
+    color: #fff; border-radius: .5rem; font-weight: 700;
+}
+.rdw-login .t-Button--hot:hover { background-color: #004d46; }
+.rdw-login-art {
+    position: relative;
+    min-height: 26rem;
+    overflow: hidden;
+    isolation: isolate;
+    border: 1px solid #295264;
+    border-radius: 1.2rem;
+    box-shadow: 0 18px 55px #1e344b33;
+    background: radial-gradient(ellipse at 49% 50%, #1f5966, transparent 63%),
+                linear-gradient(138deg, #14283c, #0a242f 73%, #113341);
+}
+.rdw-login-art::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(#91dce411 1px, transparent 1px), linear-gradient(90deg, #91dce411 1px, transparent 1px);
+    background-size: 2rem 2rem;
+    mask-image: radial-gradient(ellipse at center, black, transparent 72%);
+}
+.rdw-login-scene { position: absolute; inset: 0 0 2.45rem; pointer-events: none; }
+.rdw-login-caption {
+    position: absolute;
+    inset: auto 1.6rem 1.4rem;
+    display: grid;
+    gap: .35rem;
+    color: #d4eaf0;
+    font-size: .85rem;
+}
+.rdw-login-caption strong { color: #effbff; font-size: 1.1rem; letter-spacing: -.018em; }
+
+
+@media (max-width: 730px) {
+    .rdw-login .t-Login-containerBody > .container { width: min(100%, 31rem); }
+    .rdw-login .t-Login-containerBody > .container > .row:has(.rdw-login-art) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .rdw-login-art { min-height: 10rem; box-shadow: none; }
+    .rdw-login-scene { inset: 0; }
+    .rdw-login-caption { display: none; }
+}

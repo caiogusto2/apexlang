@@ -43,6 +43,17 @@
             "url": "https://github.com/caiogusto2/apexlang/tree/main/sql-workbench",
             "source": "https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/sql-workbench/sql-workbench.sql",
             "zip": "https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/sql-workbench/sql-workbench.zip"
+        },
+        {
+            "internalName": "Data Redaction Workbench",
+            "name": "Data Redaction Workbench",
+            "description": "Administração de políticas Oracle Data Redaction para tabelas e views, com prévia de máscaras e histórico de alterações.",
+            "author": "Caio Oliveira",
+            "version": "26.2.1",
+            "icon": "https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/data-redaction-workbench/data-redaction-workbench.png",
+            "url": "https://github.com/caiogusto2/apexlang/tree/main/data-redaction-workbench",
+            "source": "https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/data-redaction-workbench/data-redaction-workbench.sql",
+            "zip": "https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/data-redaction-workbench/data-redaction-workbench.zip"
         }
     ]
 }

@@ -83,3 +83,13 @@ https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/manifest.j
 **Oracle APEX:** Exportação da versão 26.2.1, aplicação 105 (Release 1.0).
 
 **Link:** [Arquivos e instruções de restauração](sql-workbench/)
+
+# Data Redaction Workbench
+
+**Descrição:** Administração de políticas Oracle Data Redaction para tabelas e views, com prévia de máscaras e histórico de alterações.
+
+**Autor:** Caio Oliveira
+
+**Oracle APEX:** Exportação da versão 26.2.1, aplicação 106 (Release 1.0).
+
+**Link:** [Arquivos e instruções de restauração](data-redaction-workbench/)

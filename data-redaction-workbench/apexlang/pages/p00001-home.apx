@@ -1,0 +1,147 @@
+page 1 (
+    name: Data Redaction Workbench
+    alias: HOME
+    title: Data Redaction Workbench
+    appearance {
+        pageTemplate: @/minimal-no-navigation
+        templateOptions: #DEFAULT#
+        cssClasses: rdw-page
+    }
+    javaScript {
+        fileUrls: [
+            "```"
+            #APP_FILES#redaction/redaction.js?v=6
+            #APP_FILES#redaction/scene.js?v=1
+            "```"
+        ]
+    }
+    css {
+        fileUrls: #APP_FILES#redaction/redaction.css?v=4
+    }
+
+    region console (
+        name: Redaction console
+        type: staticContent
+        source {
+            htmlCode:
+                ```html
+                <div class="rdw" id="rdw">
+                  <header class="rdw-hero">
+                    <div class="rdw-hero-scene" data-rdw-scene="header" aria-hidden="true"></div>
+                    <div class="rdw-hero-inner">
+                      <div class="rdw-brand">
+                        <img src="#APP_FILES#icons/workbench.png" width="52" height="52" alt="">
+                        <div><h1>Data Redaction Workbench</h1><p>Manage Oracle masking policies for tables, views, and columns.</p></div>
+                      </div>
+                      <a class="rdw-sign-out" href="&LOGOUT_URL.">Sign out</a>
+                    </div>
+                  </header>
+                  <div class="rdw-layout">
+                    <aside class="rdw-card rdw-explorer" aria-labelledby="rdw-explorer">
+                      <div class="rdw-card-heading">
+                        <h2 id="rdw-explorer">Object explorer</h2>
+                        <button type="button" class="rdw-icon-button" id="rdw-refresh" aria-label="Refresh catalog" title="Refresh catalog"><span class="fa fa-refresh" aria-hidden="true"></span></button>
+                      </div>
+                      <label for="rdw-owner">Schema</label>
+                      <select id="rdw-owner"></select>
+                      <label for="rdw-target">Table or view</label>
+                      <select id="rdw-target"></select>
+                    </aside>
+                    <div class="rdw-content">
+                      <section class="rdw-card" aria-labelledby="rdw-object">
+                        <h2 id="rdw-object">Policy</h2>
+                        <p id="rdw-status" role="status">Loading objects…</p>
+                        <div id="rdw-policy"></div>
+                        <div class="rdw-scroll">
+                          <table>
+                            <caption>Columns</caption>
+                            <thead><tr><th scope="col">Column</th><th scope="col">Data type</th><th scope="col">Mask in Oracle</th></tr></thead>
+                            <tbody id="rdw-columns"></tbody>
+                          </table>
+                        </div>
+                      </section>
+                      <section class="rdw-card" aria-labelledby="rdw-editor">
+                        <h2 id="rdw-editor">Policy editor</h2>
+                        <p id="rdw-expression-note"></p>
+                        <div>
+                          <div class="rdw-fields">
+                            <label>Column<select id="rdw-column" required></select></label>
+                            <label>Mask<select id="rdw-mask">
+                              <option value="FULL">Full redaction</option>
+                              <option value="EMAIL">Keep email domain</option>
+                              <option value="LAST4">Keep last four digits</option>
+                              <option value="NONE" disabled>No redaction</option>
+                            </select></label>
+                          </div>
+                          <div class="rdw-fields" id="rdw-new-scope" hidden>
+                            <label>Apply to<select id="rdw-scope">
+                              <option value="ALL">All non-exempt sessions</option>
+                              <option value="DB_USER">Specific database user</option>
+                              <option value="APEX_USER">Specific APEX user</option>
+                            </select></label>
+                            <label id="rdw-principal-label" hidden>User name
+                              <input type="text" id="rdw-principal" maxlength="128" autocomplete="off">
+                            </label>
+                          </div>
+                          <div class="rdw-actions">
+                            <button type="button" id="rdw-preview">Preview mask</button>
+                            <button class="rdw-primary" type="button" id="rdw-create" hidden>Create policy</button>
+                            <button type="button" id="rdw-apply" hidden>Review change</button>
+                            <button type="button" id="rdw-toggle" hidden>Disable policy</button>
+                            <button type="button" class="rdw-danger" id="rdw-delete" hidden>Delete policy</button>
+                          </div>
+                        </div>
+                        <p class="rdw-preview" id="rdw-preview-result" role="status" hidden></p>
+                      </section>
+                      <section class="rdw-card" aria-labelledby="rdw-history-heading">
+                        <h2 id="rdw-history-heading">Change history</h2>
+                        <p id="rdw-history-status">No recorded changes.</p>
+                        <div id="rdw-history"></div>
+                      </section>
+                    </div>
+                  </div>
+                  <dialog id="rdw-review" aria-labelledby="rdw-review-title">
+                    <h2 id="rdw-review-title">Review policy change</h2>
+                    <p id="rdw-review-detail"></p>
+                    <div class="rdw-actions"><button type="button" id="rdw-cancel">Cancel</button>
+                    <button class="rdw-primary" type="button" id="rdw-confirm">Apply in Oracle</button></div>
+                  </dialog>
+                </div>
+                ```
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    process redaction-request (
+        name: REDACTION_REQUEST
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                begin
+                    apex_util.prn(rdw_console.respond(
+                        apex_application.g_x01, apex_application.g_x02, apex_application.g_x03,
+                        apex_application.g_x04, apex_application.g_x05,
+                        apex_application.g_x06, apex_application.g_x07
+                    ), p_escape => false);
+                end;
+                ```
+        }
+        execution {
+            sequence: 10
+            point: ajaxCallback
+        }
+        advanced {
+            executionMappingIdentifier: 17605635127038848
+        }
+    )
+
+)
+

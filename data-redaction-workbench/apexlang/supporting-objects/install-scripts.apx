@@ -1,0 +1,18 @@
+installScript redaction-api (
+    execution {
+        sequence: 20
+    }
+    script {
+        contentFile: redaction-api.sql
+    }
+)
+
+installScript redaction-schema (
+    execution {
+        sequence: 10
+    }
+    script {
+        contentFile: redaction-schema.sql
+    }
+)
+
