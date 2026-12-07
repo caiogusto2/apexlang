@@ -1,0 +1,8 @@
+installScript workbench (
+    execution {
+        sequence: 10
+    }
+    script {
+        contentFile: workbench.sql
+    }
+)

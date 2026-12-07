@@ -73,3 +73,13 @@ https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/manifest.j
 **Oracle APEX:** Exportação da versão 26.1.6, aplicação 104 (Release 1.0).
 
 **Link:** [Arquivos e instruções de restauração](assistente-aidp/)
+
+# SQL Workbench
+
+**Descrição:** Explorador de objetos de múltiplos schemas Oracle e worksheet para consultas de leitura.
+
+**Autor:** Caio Oliveira
+
+**Oracle APEX:** Exportação da versão 26.2.1, aplicação 105 (Release 1.0).
+
+**Link:** [Arquivos e instruções de restauração](sql-workbench/)

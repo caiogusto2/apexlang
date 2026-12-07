@@ -32,6 +32,17 @@
             "url": "https://github.com/caiogusto2/apexlang/tree/main/assistente-aidp",
             "source": "https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/assistente-aidp/assistente-aidp.sql",
             "zip": "https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/assistente-aidp/assistente-aidp.zip"
+        },
+        {
+            "internalName": "SQL Workbench",
+            "name": "SQL Workbench",
+            "description": "Explorador de objetos de múltiplos schemas Oracle e worksheet para consultas de leitura.",
+            "author": "Caio Oliveira",
+            "version": "26.2.1",
+            "icon": "https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/sql-workbench/sql-workbench.png",
+            "url": "https://github.com/caiogusto2/apexlang/tree/main/sql-workbench",
+            "source": "https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/sql-workbench/sql-workbench.sql",
+            "zip": "https://raw.githubusercontent.com/caiogusto2/apexlang/refs/heads/main/sql-workbench/sql-workbench.zip"
         }
     ]
 }

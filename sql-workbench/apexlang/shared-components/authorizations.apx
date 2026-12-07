@@ -1,0 +1,13 @@
+authorization administration-rights (
+    name: Workspace administrator
+    type: plSqlFunctionBody
+    settings {
+        plsqlFunctionBody: return sd_workbench.allowed;
+    }
+    error {
+        errorMessage: Sign in with a workspace administrator account to use SQL Workbench.
+    }
+    advanced {
+        evaluationType: always
+    }
+)

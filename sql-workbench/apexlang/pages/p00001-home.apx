@@ -1,0 +1,143 @@
+page 1 (
+    name: SQL Workbench
+    alias: HOME
+    title: SQL Workbench
+    appearance {
+        pageTemplate: @/minimal-no-navigation
+        templateOptions: #DEFAULT#
+        cssClasses: sql-workbench-page
+    }
+    javaScript {
+        fileUrls: [
+            "```"
+            #APP_FILES#workbench/workbench.js?v=2
+            #APP_FILES#workbench/scene.js?v=1
+            "```"
+        ]
+    }
+    css {
+        fileUrls: #APP_FILES#workbench/workbench.css?v=6
+    }
+    security {
+        authorizationScheme: @administration-rights
+    }
+
+    region workbench (
+        name: SQL Workbench
+        type: staticContent
+        source {
+            htmlCode:
+                ```html
+                <div class="wb" id="sql-workbench">
+                  <header class="wb-top">
+                    <div class="wb-top-scene" data-wb-scene="header" aria-hidden="true"></div>
+                    <div class="wb-brand">
+                      <img class="wb-mark" src="#APP_FILES#icons/app-icon-192.png?v=2" alt="" width="50" height="50">
+                      <div><h1>SQL Workbench</h1><p>Explore accessible Oracle schemas and run read-only queries.</p></div>
+                    </div>
+                    <div class="wb-account">
+                      <span class="wb-connection"><i aria-hidden="true"></i> <span id="wb-schema">SQL</span></span>
+                      <a href="&LOGOUT_URL.">Sign out</a>
+                    </div>
+                  </header>
+                  <div class="wb-layout">
+                    <aside class="wb-explorer" aria-labelledby="wb-explorer-heading">
+                      <div class="wb-explorer-title">
+                        <h2 id="wb-explorer-heading">Object explorer</h2>
+                        <button type="button" class="wb-icon-button" id="wb-refresh" aria-label="Refresh objects" title="Refresh objects"><span class="fa fa-refresh" aria-hidden="true"></span></button>
+                      </div>
+                      <label class="wb-select-label">Schema
+                        <select id="wb-owner" disabled><option value="">Loading schemas…</option></select>
+                      </label>
+                      <label class="wb-search">
+                        <span class="fa fa-search" aria-hidden="true"></span>
+                        <input type="search" id="wb-find" placeholder="Filter by name" aria-label="Filter objects by name">
+                      </label>
+                      <label class="wb-select-label">Object type
+                        <select id="wb-type"><option value="">All object types</option></select>
+                      </label>
+                      <p class="wb-object-status" id="wb-object-status" role="status">Loading objects…</p>
+                      <ul class="wb-object-list" id="wb-objects"></ul>
+                    </aside>
+                    <main class="wb-main">
+                      <section class="wb-card" aria-labelledby="wb-worksheet">
+                        <div class="wb-card-header wb-worksheet-header">
+                          <div><h2 id="wb-worksheet">Worksheet</h2><p>Run a SELECT or SQL-only WITH query.</p></div>
+                          <div class="wb-actions">
+                            <button type="button" class="wb-secondary" id="wb-example">Load example</button>
+                            <button type="button" class="wb-primary" id="wb-run"><span class="fa fa-play" aria-hidden="true"></span> Run query</button>
+                          </div>
+                        </div>
+                        <label for="wb-sql" class="u-VisuallyHidden">SQL statement</label>
+                        <textarea id="wb-sql" class="wb-editor" maxlength="8000" spellcheck="false" autocapitalize="off" autocomplete="off">select user as schema_name,
+                       current_timestamp as database_time
+                from dual;</textarea>
+                        <div class="wb-editor-footer">
+                          <span>Ctrl / ⌘ + Enter to run</span>
+                          <label>Recent queries <select id="wb-history" disabled><option value="">Choose a query</option></select></label>
+                        </div>
+                      </section>
+                      <section class="wb-card" id="wb-details-card" aria-labelledby="wb-object-heading" hidden>
+                        <div class="wb-card-header">
+                          <div><h2 id="wb-object-heading">Object details</h2><p id="wb-object-kind"></p></div>
+                          <div class="wb-actions">
+                            <button type="button" class="wb-secondary" id="wb-preview" hidden>Preview rows</button>
+                            <button type="button" class="wb-icon-button" id="wb-close-details" aria-label="Close object details" title="Close object details"><span class="fa fa-times" aria-hidden="true"></span></button>
+                          </div>
+                        </div>
+                        <p class="wb-status" id="wb-detail-status" role="status"></p>
+                        <div class="wb-table-wrap" id="wb-columns"></div>
+                        <details id="wb-ddl-container" hidden><summary>DDL</summary><pre id="wb-ddl"></pre></details>
+                      </section>
+                      <section class="wb-card wb-results" aria-labelledby="wb-results-heading">
+                        <div class="wb-card-header">
+                          <div><h2 id="wb-results-heading">Results</h2><p id="wb-result-status" role="status">Run a query to see its results.</p></div>
+                          <button type="button" class="wb-secondary" id="wb-export" disabled><span class="fa fa-download" aria-hidden="true"></span> Export CSV</button>
+                        </div>
+                        <div class="wb-table-wrap" id="wb-grid" tabindex="0" aria-label="Query results" hidden></div>
+                      </section>
+                    </main>
+                  </div>
+                </div>
+                ```
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    process workbench-request (
+        name: WORKBENCH_REQUEST
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                begin
+                    apex_util.prn(
+                        sd_workbench.respond(
+                            apex_application.g_x01, apex_application.g_x02,
+                            apex_application.g_x03, apex_application.g_x04
+                        ),
+                        p_escape => false
+                    );
+                end;
+                ```
+        }
+        execution {
+            sequence: 10
+            point: ajaxCallback
+        }
+        advanced {
+            executionMappingIdentifier: 15605746865680147
+        }
+        security {
+            authorizationScheme: @administration-rights
+        }
+    )
+
+)
